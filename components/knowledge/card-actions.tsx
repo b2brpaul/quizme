@@ -1,0 +1,97 @@
+"use client"
+
+import { useState } from "react"
+import { createClient } from "@/lib/supabase/client"
+import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { MoreHorizontal, Pencil, Trash2, Copy } from "lucide-react"
+import { toast } from "sonner"
+import { Card } from "@/types"
+
+interface CardActionsProps {
+  card: Card
+  onEdit: (card: Card) => void
+  onDelete: () => void
+  onDuplicate: () => void
+}
+
+export function CardActions({
+  card,
+  onEdit,
+  onDelete,
+  onDuplicate,
+}: CardActionsProps) {
+  const [loading, setLoading] = useState(false)
+  const supabase = createClient()
+
+  async function handleDelete() {
+    if (!confirm("Delete this card? This cannot be undone.")) return
+    setLoading(true)
+    const { error } = await supabase.from("cards").delete().eq("id", card.id)
+    setLoading(false)
+    if (error) {
+      toast.error("Failed to delete card")
+      return
+    }
+    toast.success("Card deleted")
+    onDelete()
+  }
+
+  async function handleDuplicate() {
+    setLoading(true)
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+    if (!user) return
+
+    const { error } = await supabase.from("cards").insert({
+      user_id: user.id,
+      folder_id: card.folder_id,
+      question: card.question,
+      answer: card.answer,
+      leitner_box: 0,
+      next_review_at: new Date().toISOString(),
+    })
+    setLoading(false)
+    if (error) {
+      toast.error("Failed to duplicate card")
+      return
+    }
+    toast.success("Card duplicated")
+    onDuplicate()
+  }
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" className="h-7 w-7" disabled={loading}>
+          <MoreHorizontal className="h-4 w-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onClick={() => onEdit(card)}>
+          <Pencil className="mr-2 h-4 w-4" />
+          Edit
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={handleDuplicate}>
+          <Copy className="mr-2 h-4 w-4" />
+          Duplicate
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          onClick={handleDelete}
+          className="text-destructive focus:text-destructive"
+        >
+          <Trash2 className="mr-2 h-4 w-4" />
+          Delete
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}

@@ -1,0 +1,190 @@
+"use client"
+
+import { useState, useEffect } from "react"
+import { createClient } from "@/lib/supabase/client"
+import { Button } from "@/components/ui/button"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { toast } from "sonner"
+import { Card, Folder } from "@/types"
+
+interface CardFormProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  card?: Card | null
+  folders: Folder[]
+  defaultFolderId?: string | null
+  onSuccess: () => void
+}
+
+export function CardForm({
+  open,
+  onOpenChange,
+  card,
+  folders,
+  defaultFolderId,
+  onSuccess,
+}: CardFormProps) {
+  const [question, setQuestion] = useState("")
+  const [answer, setAnswer] = useState("")
+  const [folderId, setFolderId] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
+  const supabase = createClient()
+
+  useEffect(() => {
+    if (open) {
+      setQuestion(card?.question ?? "")
+      setAnswer(card?.answer ?? "")
+      setFolderId(card?.folder_id ?? defaultFolderId ?? null)
+    }
+  }, [open, card, defaultFolderId])
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!question.trim() || !answer.trim()) return
+
+    setLoading(true)
+    try {
+      if (card) {
+        const { error } = await supabase
+          .from("cards")
+          .update({
+            question: question.trim(),
+            answer: answer.trim(),
+            folder_id: folderId,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", card.id)
+        if (error) throw error
+        toast.success("Card updated")
+      } else {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser()
+        if (!user) throw new Error("Not authenticated")
+
+        const { error } = await supabase.from("cards").insert({
+          question: question.trim(),
+          answer: answer.trim(),
+          folder_id: folderId,
+          user_id: user.id,
+          leitner_box: 0,
+          next_review_at: new Date().toISOString(),
+        })
+        if (error) throw error
+        toast.success("Card created")
+      }
+      onSuccess()
+      onOpenChange(false)
+    } catch {
+      toast.error("Something went wrong. Please try again.")
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{card ? "Edit Card" : "New Card"}</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="question">Question *</Label>
+            <Textarea
+              id="question"
+              value={question}
+              onChange={(e) => setQuestion(e.target.value)}
+              placeholder="What is the capital of France?"
+              rows={3}
+              autoFocus
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="answer">Answer *</Label>
+            <Textarea
+              id="answer"
+              value={answer}
+              onChange={(e) => setAnswer(e.target.value)}
+              placeholder="Paris"
+              rows={3}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label>Folder</Label>
+            <Select
+              value={folderId ?? "none"}
+              onValueChange={(v) => setFolderId(v === "none" ? null : v)}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="No folder" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">No folder</SelectItem>
+                {folders.map((folder) => (
+                  <SelectItem key={folder.id} value={folder.id}>
+                    {folder.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Mini flip preview */}
+          {(question || answer) && (
+            <div className="rounded-lg border border-border bg-muted/30 p-3">
+              <p className="text-xs font-medium text-muted-foreground mb-2">
+                Preview
+              </p>
+              <div className="grid grid-cols-2 gap-2 text-sm">
+                <div className="bg-background rounded-md p-2 border border-border">
+                  <p className="text-xs text-muted-foreground mb-1">Question</p>
+                  <p className="line-clamp-2">{question || "—"}</p>
+                </div>
+                <div className="bg-indigo-50 rounded-md p-2 border border-indigo-200">
+                  <p className="text-xs text-indigo-500 mb-1">Answer</p>
+                  <p className="line-clamp-2 text-indigo-900">
+                    {answer || "—"}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              disabled={loading || !question.trim() || !answer.trim()}
+            >
+              {loading ? "Saving..." : card ? "Save changes" : "Create card"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}

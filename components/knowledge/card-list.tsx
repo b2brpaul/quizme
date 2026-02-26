@@ -1,0 +1,237 @@
+"use client"
+
+import { useState, useCallback } from "react"
+import { createClient } from "@/lib/supabase/client"
+import { Card, Folder } from "@/types"
+import { CardItem } from "./card-item"
+import { CardForm } from "./card-form"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { FolderSidebar } from "./folder-sidebar"
+import { Plus, Search, LayoutGrid, List, SortAsc } from "lucide-react"
+import { cn } from "@/lib/utils"
+
+type SortOption = "created_desc" | "created_asc" | "alpha" | "box" | "next_review"
+
+interface CardListProps {
+  initialCards: Card[]
+  initialFolders: Folder[]
+}
+
+export function CardList({ initialCards, initialFolders }: CardListProps) {
+  const [cards, setCards] = useState<Card[]>(initialCards)
+  const [folders, setFolders] = useState<Folder[]>(initialFolders)
+  const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null)
+  const [search, setSearch] = useState("")
+  const [sort, setSort] = useState<SortOption>("created_desc")
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid")
+  const [showCardForm, setShowCardForm] = useState(false)
+  const [editingCard, setEditingCard] = useState<Card | null>(null)
+  const supabase = createClient()
+
+  const refreshCards = useCallback(async () => {
+    const { data } = await supabase
+      .from("cards")
+      .select("*, folder:folders(id, name, user_id, parent_folder_id, created_at, updated_at)")
+      .order("created_at", { ascending: false })
+    if (data) setCards(data as Card[])
+  }, [supabase])
+
+  const refreshFolders = useCallback(async () => {
+    const { data } = await supabase
+      .from("folders")
+      .select("*")
+      .order("name")
+    if (data) setFolders(data as Folder[])
+  }, [supabase])
+
+  // Filter
+  const filtered = cards.filter((card) => {
+    const matchesFolder =
+      selectedFolderId === null || card.folder_id === selectedFolderId
+    const matchesSearch =
+      !search ||
+      card.question.toLowerCase().includes(search.toLowerCase()) ||
+      card.answer.toLowerCase().includes(search.toLowerCase())
+    return matchesFolder && matchesSearch
+  })
+
+  // Sort
+  const sorted = [...filtered].sort((a, b) => {
+    switch (sort) {
+      case "created_asc":
+        return new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+      case "created_desc":
+        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      case "alpha":
+        return a.question.localeCompare(b.question)
+      case "box":
+        return b.leitner_box - a.leitner_box
+      case "next_review":
+        return (
+          new Date(a.next_review_at).getTime() -
+          new Date(b.next_review_at).getTime()
+        )
+      default:
+        return 0
+    }
+  })
+
+  const currentFolder = folders.find((f) => f.id === selectedFolderId)
+
+  return (
+    <div className="flex gap-6">
+      {/* Sidebar */}
+      <FolderSidebar
+        folders={folders}
+        selectedFolderId={selectedFolderId}
+        onSelectFolder={setSelectedFolderId}
+        onFoldersChange={refreshFolders}
+        totalCards={cards.length}
+      />
+
+      {/* Main content */}
+      <div className="flex-1 min-w-0">
+        {/* Header */}
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h2 className="text-xl font-semibold">
+              {currentFolder ? currentFolder.name : "All Cards"}
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {sorted.length} {sorted.length === 1 ? "card" : "cards"}
+            </p>
+          </div>
+          <Button
+            onClick={() => {
+              setEditingCard(null)
+              setShowCardForm(true)
+            }}
+            className="gap-2"
+          >
+            <Plus className="h-4 w-4" />
+            New Card
+          </Button>
+        </div>
+
+        {/* Toolbar */}
+        <div className="flex items-center gap-3 mb-6">
+          <div className="relative flex-1 max-w-xs">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search cards..."
+              className="pl-9"
+            />
+          </div>
+
+          <Select value={sort} onValueChange={(v) => setSort(v as SortOption)}>
+            <SelectTrigger className="w-[160px] gap-2">
+              <SortAsc className="h-4 w-4" />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="created_desc">Newest first</SelectItem>
+              <SelectItem value="created_asc">Oldest first</SelectItem>
+              <SelectItem value="alpha">A → Z</SelectItem>
+              <SelectItem value="box">Highest box</SelectItem>
+              <SelectItem value="next_review">Next review</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <div className="flex items-center border border-border rounded-md">
+            <Button
+              variant="ghost"
+              size="icon"
+              className={cn(
+                "h-9 w-9 rounded-r-none",
+                viewMode === "grid" && "bg-accent"
+              )}
+              onClick={() => setViewMode("grid")}
+            >
+              <LayoutGrid className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className={cn(
+                "h-9 w-9 rounded-l-none border-l border-border",
+                viewMode === "list" && "bg-accent"
+              )}
+              onClick={() => setViewMode("list")}
+            >
+              <List className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+
+        {/* Cards */}
+        {sorted.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-16 text-center">
+            <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mb-4">
+              <Plus className="h-8 w-8 text-slate-400" />
+            </div>
+            <h3 className="text-lg font-semibold text-slate-700 mb-2">
+              {search ? "No cards found" : "No cards yet"}
+            </h3>
+            <p className="text-muted-foreground text-sm mb-6">
+              {search
+                ? "Try a different search term."
+                : "Create your first flashcard to start learning."}
+            </p>
+            {!search && (
+              <Button
+                onClick={() => {
+                  setEditingCard(null)
+                  setShowCardForm(true)
+                }}
+                className="gap-2"
+              >
+                <Plus className="h-4 w-4" />
+                Create first card
+              </Button>
+            )}
+          </div>
+        ) : (
+          <div
+            className={cn(
+              viewMode === "grid"
+                ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+                : "flex flex-col gap-3"
+            )}
+          >
+            {sorted.map((card) => (
+              <CardItem
+                key={card.id}
+                card={card}
+                onEdit={(c) => {
+                  setEditingCard(c)
+                  setShowCardForm(true)
+                }}
+                onDelete={refreshCards}
+                onDuplicate={refreshCards}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      <CardForm
+        open={showCardForm}
+        onOpenChange={setShowCardForm}
+        card={editingCard}
+        folders={folders}
+        defaultFolderId={selectedFolderId}
+        onSuccess={refreshCards}
+      />
+    </div>
+  )
+}

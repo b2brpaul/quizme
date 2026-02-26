@@ -1,0 +1,60 @@
+export interface Profile {
+  id: string
+  first_name: string | null
+  email: string | null
+  avatar_url: string | null
+  created_at: string
+}
+
+export interface Folder {
+  id: string
+  user_id: string
+  name: string
+  parent_folder_id: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface Card {
+  id: string
+  user_id: string
+  folder_id: string | null
+  question: string
+  answer: string
+  leitner_box: number
+  next_review_at: string
+  last_reviewed_at: string | null
+  review_count: number
+  correct_count: number
+  created_at: string
+  updated_at: string
+  folder?: Folder | null
+}
+
+export interface ReviewHistory {
+  id: string
+  card_id: string
+  user_id: string
+  user_answer: string
+  is_correct: boolean
+  ai_explanation: string | null
+  previous_box: number
+  new_box: number
+  reviewed_at: string
+}
+
+export interface EvaluationResult {
+  is_correct: boolean
+  explanation: string
+}
+
+export interface Stats {
+  total_cards: number
+  due_today: number
+}
+
+export interface CardFormData {
+  question: string
+  answer: string
+  folder_id: string | null
+}
