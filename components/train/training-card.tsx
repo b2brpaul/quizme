@@ -17,7 +17,7 @@ export function TrainingCard({ card, cardIndex, totalCards }: TrainingCardProps)
       </p>
 
       {/* Flashcard */}
-      <div className="rounded-2xl border-2 border-indigo-200 bg-gradient-to-br from-white to-indigo-50/30 shadow-lg p-8 min-h-[220px] flex flex-col items-center justify-center text-center">
+      <div className="rounded-2xl border-2 border-indigo-200 bg-gradient-to-br from-white to-indigo-50/30 shadow-lg p-4 sm:p-8 min-h-[160px] sm:min-h-[220px] flex flex-col items-center justify-center text-center">
         <div className="mb-4">
           <span
             className={cn(

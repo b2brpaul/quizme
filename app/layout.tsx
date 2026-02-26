@@ -3,7 +3,7 @@ import "./globals.css"
 import { Toaster } from "sonner"
 
 export const metadata: Metadata = {
-  title: "QuizzMe — Learn Smarter",
+  title: "QuizMe — Learn Smarter",
   description:
     "A spaced repetition learning tool based on the Leitner Box system. Remember everything.",
 }

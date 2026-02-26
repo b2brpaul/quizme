@@ -24,7 +24,7 @@ Respond ONLY with valid JSON, no markdown:
 {"is_correct": true/false, "explanation": "Brief explanation of your evaluation"}`
 
   const message = await client.messages.create({
-    model: 'claude-sonnet-4-5-20250929',
+    model: 'claude-haiku-4-5-20251001',
     max_tokens: 256,
     messages: [
       {

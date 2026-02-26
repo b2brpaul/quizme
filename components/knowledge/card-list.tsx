@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { FolderSidebar } from "./folder-sidebar"
-import { Plus, Search, LayoutGrid, List, SortAsc } from "lucide-react"
+import { Plus, Search, LayoutGrid, List, SortAsc, ChevronDown, FolderOpen } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 type SortOption = "created_desc" | "created_asc" | "alpha" | "box" | "next_review"
@@ -34,6 +34,7 @@ export function CardList({ initialCards, initialFolders }: CardListProps) {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid")
   const [showCardForm, setShowCardForm] = useState(false)
   const [editingCard, setEditingCard] = useState<Card | null>(null)
+  const [showSidebar, setShowSidebar] = useState(false)
   const supabase = createClient()
 
   const refreshCards = useCallback(async () => {
@@ -87,15 +88,52 @@ export function CardList({ initialCards, initialFolders }: CardListProps) {
   const currentFolder = folders.find((f) => f.id === selectedFolderId)
 
   return (
-    <div className="flex gap-6">
-      {/* Sidebar */}
-      <FolderSidebar
-        folders={folders}
-        selectedFolderId={selectedFolderId}
-        onSelectFolder={setSelectedFolderId}
-        onFoldersChange={refreshFolders}
-        totalCards={cards.length}
-      />
+    <div className="flex flex-col md:flex-row gap-4 md:gap-6">
+      {/* Mobile: collapsible folder picker */}
+      <div className="md:hidden">
+        <button
+          onClick={() => setShowSidebar(!showSidebar)}
+          className="w-full flex items-center gap-2 px-3 py-2.5 rounded-lg border border-border text-sm font-medium bg-background hover:bg-accent transition-colors"
+        >
+          <FolderOpen className="h-4 w-4 text-muted-foreground shrink-0" />
+          <span className="flex-1 text-left truncate">
+            {selectedFolderId
+              ? (folders.find((f) => f.id === selectedFolderId)?.name ?? "Folder")
+              : `All Cards (${cards.length})`}
+          </span>
+          <ChevronDown
+            className={cn(
+              "h-4 w-4 text-muted-foreground transition-transform shrink-0",
+              showSidebar && "rotate-180"
+            )}
+          />
+        </button>
+        {showSidebar && (
+          <div className="mt-2 border border-border rounded-lg p-2">
+            <FolderSidebar
+              folders={folders}
+              selectedFolderId={selectedFolderId}
+              onSelectFolder={(id) => {
+                setSelectedFolderId(id)
+                setShowSidebar(false)
+              }}
+              onFoldersChange={refreshFolders}
+              totalCards={cards.length}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Desktop: always-visible sidebar */}
+      <div className="hidden md:block">
+        <FolderSidebar
+          folders={folders}
+          selectedFolderId={selectedFolderId}
+          onSelectFolder={setSelectedFolderId}
+          onFoldersChange={refreshFolders}
+          totalCards={cards.length}
+        />
+      </div>
 
       {/* Main content */}
       <div className="flex-1 min-w-0">
@@ -117,13 +155,14 @@ export function CardList({ initialCards, initialFolders }: CardListProps) {
             className="gap-2"
           >
             <Plus className="h-4 w-4" />
-            New Card
+            <span className="hidden sm:inline">New Card</span>
+            <span className="sm:hidden">New</span>
           </Button>
         </div>
 
         {/* Toolbar */}
-        <div className="flex items-center gap-3 mb-6">
-          <div className="relative flex-1 max-w-xs">
+        <div className="flex flex-col sm:flex-row gap-2 mb-6">
+          <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               value={search}
@@ -133,43 +172,45 @@ export function CardList({ initialCards, initialFolders }: CardListProps) {
             />
           </div>
 
-          <Select value={sort} onValueChange={(v) => setSort(v as SortOption)}>
-            <SelectTrigger className="w-[160px] gap-2">
-              <SortAsc className="h-4 w-4" />
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="created_desc">Newest first</SelectItem>
-              <SelectItem value="created_asc">Oldest first</SelectItem>
-              <SelectItem value="alpha">A → Z</SelectItem>
-              <SelectItem value="box">Highest box</SelectItem>
-              <SelectItem value="next_review">Next review</SelectItem>
-            </SelectContent>
-          </Select>
+          <div className="flex items-center gap-2">
+            <Select value={sort} onValueChange={(v) => setSort(v as SortOption)}>
+              <SelectTrigger className="flex-1 sm:w-[160px] gap-2">
+                <SortAsc className="h-4 w-4" />
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="created_desc">Newest first</SelectItem>
+                <SelectItem value="created_asc">Oldest first</SelectItem>
+                <SelectItem value="alpha">A → Z</SelectItem>
+                <SelectItem value="box">Highest box</SelectItem>
+                <SelectItem value="next_review">Next review</SelectItem>
+              </SelectContent>
+            </Select>
 
-          <div className="flex items-center border border-border rounded-md">
-            <Button
-              variant="ghost"
-              size="icon"
-              className={cn(
-                "h-9 w-9 rounded-r-none",
-                viewMode === "grid" && "bg-accent"
-              )}
-              onClick={() => setViewMode("grid")}
-            >
-              <LayoutGrid className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className={cn(
-                "h-9 w-9 rounded-l-none border-l border-border",
-                viewMode === "list" && "bg-accent"
-              )}
-              onClick={() => setViewMode("list")}
-            >
-              <List className="h-4 w-4" />
-            </Button>
+            <div className="flex items-center border border-border rounded-md shrink-0">
+              <Button
+                variant="ghost"
+                size="icon"
+                className={cn(
+                  "h-9 w-9 rounded-r-none",
+                  viewMode === "grid" && "bg-accent"
+                )}
+                onClick={() => setViewMode("grid")}
+              >
+                <LayoutGrid className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className={cn(
+                  "h-9 w-9 rounded-l-none border-l border-border",
+                  viewMode === "list" && "bg-accent"
+                )}
+                onClick={() => setViewMode("list")}
+              >
+                <List className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
         </div>
 

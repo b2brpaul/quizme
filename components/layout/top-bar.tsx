@@ -54,7 +54,7 @@ export async function TopBar() {
               <Brain className="w-5 h-5 text-white" />
             </div>
             <span className="font-bold text-lg tracking-tight hidden sm:block">
-              QuizzMe
+              QuizMe
             </span>
           </Link>
 

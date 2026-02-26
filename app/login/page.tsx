@@ -21,7 +21,7 @@ export default async function LoginPage() {
           <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center">
             <Brain className="w-6 h-6" />
           </div>
-          <span className="text-2xl font-bold tracking-tight">QuizzMe</span>
+          <span className="text-2xl font-bold tracking-tight">QuizMe</span>
         </div>
 
         <div className="space-y-8">
@@ -32,7 +32,7 @@ export default async function LoginPage() {
               Learn smarter.
             </h1>
             <p className="text-indigo-200 text-lg leading-relaxed">
-              QuizzMe uses the proven Leitner Box spaced repetition system to
+              QuizMe uses the proven Leitner Box spaced repetition system to
               help you memorize anything — efficiently and permanently.
             </p>
           </div>
@@ -90,7 +90,7 @@ export default async function LoginPage() {
             <div className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center">
               <Brain className="w-6 h-6 text-white" />
             </div>
-            <span className="text-2xl font-bold tracking-tight">QuizzMe</span>
+            <span className="text-2xl font-bold tracking-tight">QuizMe</span>
           </div>
 
           <div className="text-center lg:text-left">
