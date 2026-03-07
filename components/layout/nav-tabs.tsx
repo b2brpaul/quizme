@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
-import { BookOpen, Dumbbell } from "lucide-react"
+import { BookOpen, Dumbbell, Archive } from "lucide-react"
 
 const tabs = [
   {
@@ -15,6 +15,11 @@ const tabs = [
     label: "Train",
     href: "/dashboard/train",
     icon: Dumbbell,
+  },
+  {
+    label: "Archive",
+    href: "/dashboard/archive",
+    icon: Archive,
   },
 ]
 

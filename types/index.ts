@@ -28,6 +28,7 @@ export interface Card {
   correct_count: number
   created_at: string
   updated_at: string
+  archived_at: string | null
   folder?: Folder | null
 }
 

@@ -15,7 +15,8 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { FolderSidebar } from "./folder-sidebar"
-import { Plus, Search, LayoutGrid, List, SortAsc, ChevronDown, FolderOpen } from "lucide-react"
+import Link from "next/link"
+import { Plus, Search, LayoutGrid, List, SortAsc, ChevronDown, FolderOpen, Dumbbell, Sparkles } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 type SortOption = "created_desc" | "created_asc" | "alpha" | "box" | "next_review"
@@ -23,9 +24,10 @@ type SortOption = "created_desc" | "created_asc" | "alpha" | "box" | "next_revie
 interface CardListProps {
   initialCards: Card[]
   initialFolders: Folder[]
+  dueCount?: number
 }
 
-export function CardList({ initialCards, initialFolders }: CardListProps) {
+export function CardList({ initialCards, initialFolders, dueCount = 0 }: CardListProps) {
   const [cards, setCards] = useState<Card[]>(initialCards)
   const [folders, setFolders] = useState<Folder[]>(initialFolders)
   const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null)
@@ -88,6 +90,48 @@ export function CardList({ initialCards, initialFolders }: CardListProps) {
   const currentFolder = folders.find((f) => f.id === selectedFolderId)
 
   return (
+    <div className="space-y-4 md:space-y-6">
+      {/* Next best action banner */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <Link
+          href="/dashboard/train"
+          className={cn(
+            "flex items-center gap-4 rounded-xl border px-5 py-4 transition-colors",
+            dueCount > 0
+              ? "border-indigo-200 bg-indigo-50 hover:bg-indigo-100"
+              : "border-border bg-muted/40 hover:bg-accent"
+          )}
+        >
+          <div className={cn(
+            "flex h-10 w-10 shrink-0 items-center justify-center rounded-full",
+            dueCount > 0 ? "bg-indigo-600 text-white" : "bg-muted text-muted-foreground"
+          )}>
+            <Dumbbell className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <p className={cn("font-semibold text-sm", dueCount > 0 ? "text-indigo-900" : "text-foreground")}>
+              {dueCount > 0 ? `${dueCount} card${dueCount === 1 ? "" : "s"} due for review` : "No cards due"}
+            </p>
+            <p className={cn("text-xs", dueCount > 0 ? "text-indigo-600" : "text-muted-foreground")}>
+              {dueCount > 0 ? "Tap to start training" : "All caught up — come back later"}
+            </p>
+          </div>
+        </Link>
+
+        <button
+          onClick={() => { setEditingCard(null); setShowCardForm(true) }}
+          className="flex items-center gap-4 rounded-xl border border-border bg-background px-5 py-4 hover:bg-accent transition-colors text-left"
+        >
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600">
+            <Sparkles className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <p className="font-semibold text-sm">Create a new card</p>
+            <p className="text-xs text-muted-foreground">Add something new to learn</p>
+          </div>
+        </button>
+      </div>
+
     <div className="flex flex-col md:flex-row gap-4 md:gap-6">
       {/* Mobile: collapsible folder picker */}
       <div className="md:hidden">
@@ -275,6 +319,7 @@ export function CardList({ initialCards, initialFolders }: CardListProps) {
         defaultFolderId={selectedFolderId}
         onSuccess={refreshCards}
       />
+    </div>
     </div>
   )
 }

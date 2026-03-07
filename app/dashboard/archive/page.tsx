@@ -1,0 +1,21 @@
+import { createClient } from "@/lib/supabase/server"
+import { ArchivedCardList } from "@/components/knowledge/archived-card-list"
+import { Card } from "@/types"
+
+export default async function ArchivePage() {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) return null
+
+  const { data: cards } = await supabase
+    .from("cards")
+    .select("*, folder:folders(id, name, user_id, parent_folder_id, created_at, updated_at)")
+    .eq("user_id", user.id)
+    .not("archived_at", "is", null)
+    .order("archived_at", { ascending: false })
+
+  return <ArchivedCardList initialCards={(cards ?? []) as Card[]} />
+}

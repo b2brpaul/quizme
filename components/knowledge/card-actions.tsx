@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { MoreHorizontal, Pencil, Trash2, Copy } from "lucide-react"
+import { MoreHorizontal, Pencil, Trash2, Copy, Archive } from "lucide-react"
 import { toast } from "sonner"
 import { Card } from "@/types"
 
@@ -30,8 +30,23 @@ export function CardActions({
   const [loading, setLoading] = useState(false)
   const supabase = createClient()
 
+  async function handleArchive() {
+    setLoading(true)
+    const { error } = await supabase
+      .from("cards")
+      .update({ archived_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+      .eq("id", card.id)
+    setLoading(false)
+    if (error) {
+      toast.error("Failed to archive card")
+      return
+    }
+    toast.success("Card archived")
+    onDelete()
+  }
+
   async function handleDelete() {
-    if (!confirm("Delete this card? This cannot be undone.")) return
+    if (!confirm("Delete this card permanently? This cannot be undone.")) return
     setLoading(true)
     const { error } = await supabase.from("cards").delete().eq("id", card.id)
     setLoading(false)
@@ -84,6 +99,10 @@ export function CardActions({
           Duplicate
         </DropdownMenuItem>
         <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={handleArchive} className="text-amber-600 focus:text-amber-600">
+          <Archive className="mr-2 h-4 w-4" />
+          Archive
+        </DropdownMenuItem>
         <DropdownMenuItem
           onClick={handleDelete}
           className="text-destructive focus:text-destructive"

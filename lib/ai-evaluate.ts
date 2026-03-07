@@ -39,6 +39,8 @@ Respond ONLY with valid JSON, no markdown:
     throw new Error('Unexpected response type from Claude')
   }
 
-  const result = JSON.parse(content.text) as EvaluationResult
+  // Strip markdown code fences if Claude wraps the JSON
+  const raw = content.text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim()
+  const result = JSON.parse(raw) as EvaluationResult
   return result
 }

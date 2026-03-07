@@ -7,7 +7,7 @@ import { formatRelativeDate } from "@/lib/utils"
 import { getBoxColor as getBoxColorUtil, getBoxLabel as getBoxLabelUtil } from "@/lib/leitner"
 import { cn } from "@/lib/utils"
 import { CardActions } from "./card-actions"
-import { FolderClosed, FolderOpen, Trash2 } from "lucide-react"
+import { FolderClosed, FolderOpen, Archive, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import {
@@ -35,7 +35,7 @@ export function CardItem({ card, folders, onEdit, onDelete, onDuplicate, onFolde
   const [swipeX, setSwipeX] = useState(0)
   const [isSwiping, setIsSwiping] = useState(false)
   const [showFolderDialog, setShowFolderDialog] = useState(false)
-  const [showDeleteDialog, setShowDeleteDialog] = useState(false)
+  const [showArchiveDialog, setShowArchiveDialog] = useState(false)
   const touchStartRef = useRef<{ x: number; y: number } | null>(null)
   const wasTouchRef = useRef(false)
   const supabase = createClient()
@@ -52,7 +52,6 @@ export function CardItem({ card, folders, onEdit, onDelete, onDuplicate, onFolde
     const t = e.touches[0]
     const dx = t.clientX - touchStartRef.current.x
     const dy = t.clientY - touchStartRef.current.y
-    // Only activate horizontal swipe when horizontal motion dominates
     if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
       setIsSwiping(true)
       setSwipeX(Math.max(-MAX_SWIPE, Math.min(MAX_SWIPE, dx)))
@@ -61,23 +60,34 @@ export function CardItem({ card, folders, onEdit, onDelete, onDuplicate, onFolde
 
   function handleTouchEnd() {
     if (!isSwiping) {
-      // Short tap → flip
       setFlipped((f) => !f)
     } else if (swipeX < -SWIPE_THRESHOLD) {
-      setShowDeleteDialog(true)
+      setShowArchiveDialog(true)
     } else if (swipeX > SWIPE_THRESHOLD) {
       setShowFolderDialog(true)
     }
     setSwipeX(0)
     setIsSwiping(false)
     touchStartRef.current = null
-    // Block the synthetic click event that follows a touch event
     setTimeout(() => { wasTouchRef.current = false }, 350)
   }
 
   function handleClick() {
     if (wasTouchRef.current) return
     setFlipped((f) => !f)
+  }
+
+  async function handleArchive() {
+    const { error } = await supabase
+      .from("cards")
+      .update({ archived_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+      .eq("id", card.id)
+    if (error) {
+      toast.error("Failed to archive card")
+      return
+    }
+    toast.success("Card archived")
+    onDelete() // refresh list
   }
 
   async function handleDelete() {
@@ -110,13 +120,13 @@ export function CardItem({ card, folders, onEdit, onDelete, onDuplicate, onFolde
   return (
     <>
       <div className="group relative rounded-xl overflow-hidden" style={{ height: "180px" }}>
-        {/* Swipe-left zone: delete (revealed on right) */}
+        {/* Swipe-left zone: archive (revealed on right) */}
         <div
-          className="absolute right-0 top-0 h-full w-28 bg-red-500 flex flex-col items-center justify-center gap-1 rounded-r-xl"
+          className="absolute right-0 top-0 h-full w-28 bg-amber-500 flex flex-col items-center justify-center gap-1 rounded-r-xl"
           style={{ opacity: deleteIntensity }}
         >
-          <Trash2 className="h-6 w-6 text-white" />
-          <span className="text-white text-xs font-semibold">Delete</span>
+          <Archive className="h-6 w-6 text-white" />
+          <span className="text-white text-xs font-semibold">Archive</span>
         </div>
 
         {/* Swipe-right zone: folder (revealed on left) */}
@@ -158,7 +168,6 @@ export function CardItem({ card, folders, onEdit, onDelete, onDuplicate, onFolde
                     {getBoxLabelUtil(card.leitner_box)}
                   </span>
                 </div>
-                {/* Always visible on mobile, hover-only on desktop */}
                 <div
                   className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
                   onClick={(e) => e.stopPropagation()}
@@ -219,28 +228,39 @@ export function CardItem({ card, folders, onEdit, onDelete, onDuplicate, onFolde
         </div>
       </div>
 
-      {/* Delete confirmation dialog */}
-      <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+      {/* Archive / Delete dialog */}
+      <Dialog open={showArchiveDialog} onOpenChange={setShowArchiveDialog}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>Delete this card?</DialogTitle>
+            <DialogTitle>What do you want to do?</DialogTitle>
           </DialogHeader>
-          <p className="text-sm text-muted-foreground line-clamp-2">
-            {card.question}
-          </p>
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="outline" onClick={() => setShowDeleteDialog(false)}>
-              Cancel
+          <p className="text-sm text-muted-foreground line-clamp-2">{card.question}</p>
+          <div className="flex flex-col gap-2 pt-1">
+            <Button
+              className="w-full justify-start gap-3 bg-amber-500 hover:bg-amber-600 text-white"
+              onClick={() => {
+                setShowArchiveDialog(false)
+                handleArchive()
+              }}
+            >
+              <Archive className="h-4 w-4" />
+              Archive — keep it, remove from deck
             </Button>
             <Button
               variant="destructive"
+              className="w-full justify-start gap-3"
               onClick={() => {
-                setShowDeleteDialog(false)
+                setShowArchiveDialog(false)
                 handleDelete()
               }}
             >
-              <Trash2 className="h-4 w-4 mr-2" />
-              Delete
+              <Trash2 className="h-4 w-4" />
+              Delete permanently
+            </Button>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" className="w-full" onClick={() => setShowArchiveDialog(false)}>
+              Cancel
             </Button>
           </DialogFooter>
         </DialogContent>
