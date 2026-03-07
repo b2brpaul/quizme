@@ -14,6 +14,7 @@ interface AnswerResultProps {
   newBox: number
   onNext: () => void
   selfEvaluateMode?: boolean
+  selfEvaluateReason?: string
   onSelfEvaluate?: (isCorrect: boolean) => void
 }
 
@@ -25,6 +26,7 @@ export function AnswerResult({
   newBox,
   onNext,
   selfEvaluateMode,
+  selfEvaluateReason,
   onSelfEvaluate,
 }: AnswerResultProps) {
   const [showAnswer, setShowAnswer] = useState(false)
@@ -34,7 +36,9 @@ export function AnswerResult({
       <div className="w-full max-w-2xl mx-auto space-y-4">
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
           <p className="text-sm font-medium text-amber-800">
-            AI evaluation is temporarily unavailable. Please evaluate yourself.
+            {selfEvaluateReason === "api_key_missing"
+              ? "AI evaluation is not configured. Add ANTHROPIC_API_KEY in Vercel environment variables."
+              : "AI evaluation is temporarily unavailable. Please evaluate yourself."}
           </p>
         </div>
 

@@ -3,6 +3,17 @@ import { createClient } from "@/lib/supabase/server"
 import { evaluateAnswer } from "@/lib/ai-evaluate"
 
 export async function POST(request: NextRequest) {
+  // Check API key is configured
+  if (!process.env.ANTHROPIC_API_KEY) {
+    return NextResponse.json(
+      {
+        error: "api_key_missing",
+        message: "ANTHROPIC_API_KEY is not set. Add it in your Vercel environment variables.",
+      },
+      { status: 503 }
+    )
+  }
+
   // Verify authentication
   const supabase = await createClient()
   const {
@@ -28,11 +39,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(result)
   } catch (error) {
     console.error("AI evaluation error:", error)
-    // Fallback: return a self-evaluate mode response
+    const message = error instanceof Error ? error.message : "Unknown error"
     return NextResponse.json(
       {
         error: "ai_unavailable",
-        message: "AI evaluation is temporarily unavailable.",
+        message,
       },
       { status: 503 }
     )

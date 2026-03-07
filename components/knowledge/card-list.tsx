@@ -253,12 +253,14 @@ export function CardList({ initialCards, initialFolders }: CardListProps) {
               <CardItem
                 key={card.id}
                 card={card}
+                folders={folders}
                 onEdit={(c) => {
                   setEditingCard(c)
                   setShowCardForm(true)
                 }}
                 onDelete={refreshCards}
                 onDuplicate={refreshCards}
+                onFolderChange={refreshCards}
               />
             ))}
           </div>

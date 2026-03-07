@@ -28,6 +28,7 @@ export function TrainingSession({ initialCards }: TrainingSessionProps) {
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState<EvaluationResult | null>(null)
   const [selfEvaluateMode, setSelfEvaluateMode] = useState(false)
+  const [selfEvaluateReason, setSelfEvaluateReason] = useState<string | undefined>()
   const [previousBox, setPreviousBox] = useState(0)
   const [newBox, setNewBox] = useState(0)
   const [sessionCorrect, setSessionCorrect] = useState(0)
@@ -52,6 +53,8 @@ export function TrainingSession({ initialCards }: TrainingSessionProps) {
 
       if (response.status === 503) {
         // AI unavailable — switch to self-evaluate mode
+        const errData = await response.json().catch(() => ({}))
+        setSelfEvaluateReason(errData.error)
         setSelfEvaluateMode(true)
         setState("reviewing")
         setLoading(false)
@@ -219,6 +222,7 @@ export function TrainingSession({ initialCards }: TrainingSessionProps) {
           newBox={newBox}
           onNext={handleNext}
           selfEvaluateMode={selfEvaluateMode}
+          selfEvaluateReason={selfEvaluateReason}
           onSelfEvaluate={handleSelfEvaluate}
         />
       )}
