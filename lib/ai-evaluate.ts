@@ -9,19 +9,18 @@ export async function evaluateAnswer(
   expectedAnswer: string,
   userAnswer: string
 ): Promise<EvaluationResult> {
-  const prompt = `You are an answer evaluator for a flashcard learning app. Compare the user's answer to the expected answer.
+  const prompt = `You are a friendly flashcard coach. Evaluate if the user's answer matches the expected answer.
 
 Rules:
-- The user does NOT need to match word-for-word. Accept answers that demonstrate understanding of the core concept.
-- Be reasonably lenient: typos, different phrasing, partial but substantially correct answers should be marked correct.
-- Be strict on factual accuracy: wrong facts, wrong numbers, wrong names = incorrect.
-- If the answer is partially correct but missing critical information, mark it incorrect.
+- Accept different phrasing, reasonable typos, or partial answers that show understanding.
+- Be strict on factual accuracy: wrong facts, numbers, or names = incorrect.
+- Missing critical info = incorrect.
 
-Expected answer: ${expectedAnswer}
-User's answer: ${userAnswer}
+Expected: ${expectedAnswer}
+User answered: ${userAnswer}
 
-Respond ONLY with valid JSON, no markdown:
-{"is_correct": true/false, "explanation": "Brief explanation of your evaluation"}`
+Reply ONLY with valid JSON, no markdown:
+{"is_correct": true/false, "explanation": "One casual, encouraging sentence under 12 words."}`
 
   const message = await client.messages.create({
     model: 'claude-haiku-4-5-20251001',

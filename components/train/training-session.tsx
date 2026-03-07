@@ -37,8 +37,29 @@ export function TrainingSession({ initialCards }: TrainingSessionProps) {
   const supabase = createClient()
   const currentCard = cards[currentIndex]
 
+  function quickEvaluate(expected: string, user: string): EvaluationResult | null {
+    const normalize = (s: string) =>
+      s.toLowerCase().trim().replace(/[^\w\s]/g, "").replace(/\s+/g, " ")
+    if (normalize(expected) === normalize(user)) {
+      return { is_correct: true, explanation: "Nailed it! Perfect match." }
+    }
+    return null
+  }
+
   async function handleSubmit() {
     if (!answer.trim() || loading) return
+
+    const obvious = quickEvaluate(currentCard.answer, answer.trim())
+    if (obvious) {
+      const prev = currentCard.leitner_box
+      const next = getNextBoxOnCorrect(prev)
+      setPreviousBox(prev)
+      setNewBox(next)
+      setResult(obvious)
+      await saveReview(obvious.is_correct, obvious.explanation, prev, next)
+      setState("reviewing")
+      return
+    }
 
     setLoading(true)
     try {

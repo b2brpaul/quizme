@@ -38,12 +38,14 @@ export function CardItem({ card, folders, onEdit, onDelete, onDuplicate, onFolde
   const [showArchiveDialog, setShowArchiveDialog] = useState(false)
   const touchStartRef = useRef<{ x: number; y: number } | null>(null)
   const wasTouchRef = useRef(false)
+  const wasScrollingRef = useRef(false)
   const supabase = createClient()
 
   function handleTouchStart(e: React.TouchEvent) {
     const t = e.touches[0]
     touchStartRef.current = { x: t.clientX, y: t.clientY }
     wasTouchRef.current = true
+    wasScrollingRef.current = false
     setIsSwiping(false)
   }
 
@@ -52,6 +54,9 @@ export function CardItem({ card, folders, onEdit, onDelete, onDuplicate, onFolde
     const t = e.touches[0]
     const dx = t.clientX - touchStartRef.current.x
     const dy = t.clientY - touchStartRef.current.y
+    if (Math.abs(dy) > 8) {
+      wasScrollingRef.current = true
+    }
     if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
       setIsSwiping(true)
       setSwipeX(Math.max(-MAX_SWIPE, Math.min(MAX_SWIPE, dx)))
@@ -59,7 +64,9 @@ export function CardItem({ card, folders, onEdit, onDelete, onDuplicate, onFolde
   }
 
   function handleTouchEnd() {
-    if (!isSwiping) {
+    const wasScrolling = wasScrollingRef.current
+    wasScrollingRef.current = false
+    if (!isSwiping && !wasScrolling) {
       setFlipped((f) => !f)
     } else if (swipeX < -SWIPE_THRESHOLD) {
       setShowArchiveDialog(true)
@@ -196,9 +203,14 @@ export function CardItem({ card, folders, onEdit, onDelete, onDuplicate, onFolde
                 ) : (
                   <span />
                 )}
-                <span className="text-xs text-muted-foreground">
-                  {formatRelativeDate(card.next_review_at)}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-muted-foreground">
+                    {formatRelativeDate(card.next_review_at)}
+                  </span>
+                  <span className="text-[10px] font-medium text-indigo-400 bg-indigo-50 px-1.5 py-0.5 rounded-full select-none">
+                    tap to flip
+                  </span>
+                </div>
               </div>
             </div>
 
