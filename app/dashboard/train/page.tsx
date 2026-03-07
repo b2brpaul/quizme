@@ -11,27 +11,27 @@ export default async function TrainPage() {
 
   if (!user) return null
 
-  // Get total card count (excluding archived)
+  // Get total card count
   const { count: totalCards } = await supabase
     .from("cards")
     .select("*", { count: "exact", head: true })
     .eq("user_id", user.id)
-    .is("archived_at", null)
 
-  // Get cards due for review (excluding archived)
-  const { data: dueCards } = await supabase
+  // Get cards due for review, filter archived client-side (works before migration)
+  const { data: dueCardsRaw } = await supabase
     .from("cards")
     .select("*")
     .eq("user_id", user.id)
-    .is("archived_at", null)
     .lte("next_review_at", new Date().toISOString())
     .order("next_review_at", { ascending: true })
+
+  const dueCards = (dueCardsRaw ?? []).filter((c: Record<string, unknown>) => !c.archived_at)
 
   if (!totalCards || totalCards === 0) {
     return <EmptyState hasCards={false} />
   }
 
-  if (!dueCards || dueCards.length === 0) {
+  if (dueCards.length === 0) {
     return <EmptyState hasCards={true} />
   }
 

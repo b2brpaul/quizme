@@ -44,7 +44,7 @@ export function CardList({ initialCards, initialFolders, dueCount = 0 }: CardLis
       .from("cards")
       .select("*, folder:folders(id, name, user_id, parent_folder_id, created_at, updated_at)")
       .order("created_at", { ascending: false })
-    if (data) setCards(data as Card[])
+    if (data) setCards((data as Card[]).filter((c) => !c.archived_at))
   }, [supabase])
 
   const refreshFolders = useCallback(async () => {
