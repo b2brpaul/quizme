@@ -38,7 +38,7 @@ export function AnswerResult({
           <p className="text-sm font-medium text-amber-800">
             {selfEvaluateReason === "api_key_missing"
               ? "AI evaluation is not configured. Add ANTHROPIC_API_KEY in Vercel environment variables."
-              : "AI evaluation is temporarily unavailable. Please evaluate yourself."}
+              : `AI evaluation failed: ${selfEvaluateReason ?? "unknown error"}. Please evaluate yourself.`}
           </p>
         </div>
 

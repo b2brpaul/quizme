@@ -54,7 +54,13 @@ export function TrainingSession({ initialCards }: TrainingSessionProps) {
       if (response.status === 503) {
         // AI unavailable — switch to self-evaluate mode
         const errData = await response.json().catch(() => ({}))
-        setSelfEvaluateReason(errData.error)
+        // Show reason + actual message for debugging
+        const reason = errData.error === "api_key_missing"
+          ? "api_key_missing"
+          : errData.message
+            ? `ai_unavailable: ${errData.message}`
+            : "ai_unavailable"
+        setSelfEvaluateReason(reason)
         setSelfEvaluateMode(true)
         setState("reviewing")
         setLoading(false)
