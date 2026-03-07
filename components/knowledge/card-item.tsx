@@ -9,11 +9,13 @@ import { cn } from "@/lib/utils"
 import { CardActions } from "./card-actions"
 import { FolderClosed, FolderOpen, Trash2 } from "lucide-react"
 import { toast } from "sonner"
+import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogFooter,
 } from "@/components/ui/dialog"
 
 interface CardItemProps {
@@ -33,6 +35,7 @@ export function CardItem({ card, folders, onEdit, onDelete, onDuplicate, onFolde
   const [swipeX, setSwipeX] = useState(0)
   const [isSwiping, setIsSwiping] = useState(false)
   const [showFolderDialog, setShowFolderDialog] = useState(false)
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false)
   const touchStartRef = useRef<{ x: number; y: number } | null>(null)
   const wasTouchRef = useRef(false)
   const supabase = createClient()
@@ -61,7 +64,7 @@ export function CardItem({ card, folders, onEdit, onDelete, onDuplicate, onFolde
       // Short tap → flip
       setFlipped((f) => !f)
     } else if (swipeX < -SWIPE_THRESHOLD) {
-      handleDelete()
+      setShowDeleteDialog(true)
     } else if (swipeX > SWIPE_THRESHOLD) {
       setShowFolderDialog(true)
     }
@@ -215,6 +218,33 @@ export function CardItem({ card, folders, onEdit, onDelete, onDuplicate, onFolde
           </div>
         </div>
       </div>
+
+      {/* Delete confirmation dialog */}
+      <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Delete this card?</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground line-clamp-2">
+            {card.question}
+          </p>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setShowDeleteDialog(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                setShowDeleteDialog(false)
+                handleDelete()
+              }}
+            >
+              <Trash2 className="h-4 w-4 mr-2" />
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Folder picker dialog */}
       <Dialog open={showFolderDialog} onOpenChange={setShowFolderDialog}>
