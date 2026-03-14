@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { FolderSidebar } from "./folder-sidebar"
+import { WelcomeTour } from "@/components/onboarding/welcome-tour"
 import Link from "next/link"
 import { Plus, Search, LayoutGrid, List, SortAsc, ChevronDown, FolderOpen, Dumbbell, Sparkles } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -91,6 +92,17 @@ export function CardList({ initialCards, initialFolders, dueCount = 0 }: CardLis
 
   return (
     <div className="space-y-4 md:space-y-6">
+      <WelcomeTour />
+
+      {/* Home page header */}
+      <div className="space-y-1">
+        <h1 className="text-2xl font-bold tracking-tight">Your Knowledge Base</h1>
+        <p className="text-sm text-muted-foreground max-w-xl">
+          Every card you create is an investment in your long-term memory. The Leitner system
+          makes sure you review each one at exactly the right moment — so nothing slips through.
+        </p>
+      </div>
+
       {/* Next best action banner */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Link
