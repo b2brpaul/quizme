@@ -66,7 +66,7 @@ export default async function LoginPage() {
                 Start for free
                 <ChevronRight className="w-4 h-4" />
               </a>
-              <span className="text-sm text-slate-400">No credit card · Free forever</span>
+              <span className="text-sm text-slate-400">No credit card · Free plan to start</span>
             </div>
 
             {/* Stat strip */}
@@ -87,8 +87,8 @@ export default async function LoginPage() {
               </div>
               <div className="w-px h-8 bg-slate-200" />
               <div>
-                <p className="text-2xl font-bold">🆓</p>
-                <p className="text-xs text-slate-500 font-medium">Always free</p>
+                <p className="text-2xl font-bold">🔒</p>
+                <p className="text-xs text-slate-500 font-medium">Private by design</p>
               </div>
             </div>
           </div>
@@ -97,11 +97,14 @@ export default async function LoginPage() {
           <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl p-8 space-y-5 lg:sticky lg:top-24">
             <div className="text-center space-y-1">
               <h2 className="text-xl font-bold">Start your learning journey</h2>
-              <p className="text-sm text-slate-500">Instant · Free · No setup needed</p>
+              <p className="text-sm text-slate-500">Instant · Free to start · No setup</p>
             </div>
             <LoginButton />
             <p className="text-[11px] text-center text-slate-400 leading-relaxed">
-              By signing in, you agree to our terms of service.<br />
+              By signing in, you agree to our{" "}
+              <a href="/legal/terms" className="underline hover:text-slate-600">terms of service</a>{" "}
+              and{" "}
+              <a href="/legal/privacy" className="underline hover:text-slate-600">privacy policy</a>.<br />
               Your data is stored securely.
             </p>
           </div>
@@ -366,7 +369,7 @@ export default async function LoginPage() {
                 iconBg: "bg-amber-100",
                 iconColor: "text-amber-600",
                 title: "AI-powered grading",
-                body: "Claude AI understands your answer — paraphrasing, synonyms and partial answers all count. No need to memorize word for word.",
+                body: "Our AI understands your answer — paraphrasing, synonyms and partial answers all count. No need to memorize word for word.",
               },
               {
                 Icon: FolderOpen,
@@ -400,12 +403,15 @@ export default async function LoginPage() {
             starts today.
           </h2>
           <p className="text-indigo-200 text-lg">
-            Free. Instant. No setup needed.
+            Free to start. Instant. No setup needed.
           </p>
           <div className="bg-white rounded-2xl p-7 space-y-4 shadow-2xl">
             <LoginButton />
             <p className="text-[11px] text-slate-400 leading-relaxed">
-              By signing in, you agree to our terms of service.<br />
+              By signing in, you agree to our{" "}
+              <a href="/legal/terms" className="underline hover:text-slate-600">terms of service</a>{" "}
+              and{" "}
+              <a href="/legal/privacy" className="underline hover:text-slate-600">privacy policy</a>.<br />
               Your data is stored securely.
             </p>
           </div>
@@ -420,6 +426,10 @@ export default async function LoginPage() {
               <Brain className="w-3.5 h-3.5 text-white" />
             </div>
             <span className="font-semibold text-white">QuizMe</span>
+          </div>
+          <div className="flex items-center gap-4">
+            <a href="/legal/terms" className="hover:text-slate-300">Terms</a>
+            <a href="/legal/privacy" className="hover:text-slate-300">Privacy</a>
           </div>
           <p>Built with love in France &middot; &copy; 2026</p>
         </div>
