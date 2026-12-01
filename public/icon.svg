@@ -1,7 +1,7 @@
 <!-- QuizMe logo: Brain icon from lucide (https://lucide.dev, ISC license) -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <rect width="512" height="512" rx="96" fill="#4f46e5"/>
-  <g fill="none" stroke="#ffffff" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" transform="translate(112,124) scale(12)">
+  <g fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(112,124) scale(12)">
     <path d="M12 18V5"/>
     <path d="M15 13a4.17 4.17 0 01-3-4 4.17 4.17 0 01-3 4"/>
     <path d="M17.707 6.294A3 3 0 1012 5a3 3 0 10-5.707 1.294"/>
