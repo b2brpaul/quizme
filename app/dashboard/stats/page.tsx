@@ -170,7 +170,7 @@ export default async function StatsPage() {
             {dueToday > 0 ? dict.stats.dueToday.replace("{n}", String(dueToday)) : dict.stats.allCaughtUp}
           </p>
           <p className="text-sm text-muted-foreground">
-            {{dueToday > 0 ? dict.stats.keepStreak : dict.stats.comeBack}}
+            {dueToday > 0 ? dict.stats.keepStreak : dict.stats.comeBack}
           </p>
         </div>
         <a

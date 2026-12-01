@@ -61,7 +61,7 @@ export function ArchivedCardList({ initialCards }: ArchivedCardListProps) {
           {dict.knowledge.archivedTitle}
         </h2>
         <p className="text-sm text-muted-foreground mt-1">
-          {{cards.length === 0 ? dict.knowledge.archivedEmpty : dict.knowledge.archivedCount.replace("{n}", String(cards.length))}}
+          {cards.length === 0 ? dict.knowledge.archivedEmpty : dict.knowledge.archivedCount.replace("{n}", String(cards.length))}
         </p>
       </div>
 
@@ -92,7 +92,7 @@ export function ArchivedCardList({ initialCards }: ArchivedCardListProps) {
                   <span className="text-xs text-muted-foreground">{getBoxLabelUtil(card.leitner_box, locale)}</span>
                   {card.archived_at && (
                     <span className="text-xs text-muted-foreground ml-auto shrink-0">
-                      {{dict.knowledge.archivedAgo}}{formatRelativeDate(card.archived_at, locale)}
+                      {dict.knowledge.archivedAgo} {formatRelativeDate(card.archived_at, locale)}
                     </span>
                   )}
                 </div>
