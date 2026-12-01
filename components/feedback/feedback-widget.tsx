@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Loader2, MessageSquare, Star, X } from "lucide-react"
 import { toast } from "sonner"
 import { useI18n } from "@/components/i18n/locale-provider"
@@ -19,6 +19,16 @@ export function FeedbackWidget() {
   const [hover, setHover] = useState(0)
   const [text, setText] = useState("")
   const [sending, setSending] = useState(false)
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close()
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
 
   function close() {
     setOpen(false)
@@ -65,11 +75,11 @@ export function FeedbackWidget() {
 
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
           onClick={close}
         >
           <div
-            className="w-full max-w-md rounded-2xl border border-border bg-background p-6 shadow-xl"
+            className="w-full max-w-md max-h-[85dvh] overflow-y-auto rounded-t-2xl sm:rounded-2xl border border-border bg-background p-4 sm:p-6 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4">
@@ -89,7 +99,7 @@ export function FeedbackWidget() {
 
             <div className="mt-5">
               <label className="text-sm font-medium">{F.ratingLabel}</label>
-              <div className="mt-2 flex gap-1" role="radiogroup" aria-label={F.ratingLabel}>
+              <div className="mt-2 flex gap-1.5" role="radiogroup" aria-label={F.ratingLabel}>
                 {[1, 2, 3, 4, 5].map((i) => (
                   <button
                     key={i}
@@ -100,10 +110,10 @@ export function FeedbackWidget() {
                     onMouseEnter={() => setHover(i)}
                     onMouseLeave={() => setHover(0)}
                     onClick={() => setRating(i)}
-                    className="p-1"
+                    className="p-2"
                   >
                     <Star
-                      className={`h-7 w-7 transition ${
+                      className={`h-8 w-8 transition ${
                         (hover || rating) >= i
                           ? "fill-amber-400 text-amber-400"
                           : "text-muted-foreground"
@@ -133,7 +143,7 @@ export function FeedbackWidget() {
               <button
                 type="button"
                 onClick={submit}
-                disabled={sending}
+                disabled={sending || rating === 0}
                 className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
               >
                 {sending ? (
