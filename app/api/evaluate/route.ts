@@ -3,9 +3,12 @@ import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
 import { evaluateAnswer } from "@/lib/ai-evaluate"
 
-// Per-user daily quota of AI evaluations (DB-backed via ai_usage table).
+// Two layers of protection:
+//  - DAILY_AI_LIMIT: anti-abuse cap per user per day (server-side, DB-backed)
+//  - MONTHLY_AI_LIMIT: free-plan monthly AI quota (freemium offer)
 // Exact-match answers never reach this endpoint (client-side quickEvaluate).
-const DAILY_AI_LIMIT = Number(process.env.AI_DAILY_EVAL_LIMIT ?? 30)
+const DAILY_AI_LIMIT = Number(process.env.AI_DAILY_EVAL_LIMIT ?? 60)
+const MONTHLY_AI_LIMIT = Number(process.env.AI_MONTHLY_EVAL_LIMIT ?? 30)
 
 const bodySchema = z.object({
   expected_answer: z.string().min(1).max(2000),
@@ -50,21 +53,37 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  // Daily per-user quota (atomic, DB-backed)
-  const { data: usageToday, error: usageError } = await supabase.rpc("bump_ai_usage")
-  if (usageError || usageToday == null) {
+  // Atomic daily + monthly quota (DB-backed)
+  const { data: quota, error: quotaError } = await supabase.rpc("bump_ai_quota", {
+    p_kind: "eval",
+  })
+  const dayCount = quota?.day
+  const monthCount = quota?.month
+
+  if (quotaError || dayCount == null || monthCount == null) {
     return NextResponse.json(
       { error: "quota_check_failed", message: "Could not check AI usage quota." },
       { status: 503 }
     )
   }
 
-  if (usageToday > DAILY_AI_LIMIT) {
+  if (dayCount > DAILY_AI_LIMIT) {
+    return NextResponse.json(
+      {
+        error: "rate_limited",
+        message: "Too many AI evaluations today. Self-evaluation stays free and unlimited.",
+        limit: DAILY_AI_LIMIT,
+      },
+      { status: 429 }
+    )
+  }
+
+  if (monthCount > MONTHLY_AI_LIMIT) {
     return NextResponse.json(
       {
         error: "quota_exceeded",
-        message: `Daily AI evaluation limit reached (${DAILY_AI_LIMIT}/day). Self-evaluation stays free and unlimited.`,
-        limit: DAILY_AI_LIMIT,
+        message: `Monthly free AI evaluation limit reached (${MONTHLY_AI_LIMIT}/month). Self-evaluation stays free and unlimited.`,
+        limit: MONTHLY_AI_LIMIT,
       },
       { status: 429 }
     )
@@ -77,7 +96,8 @@ export async function POST(request: NextRequest) {
     )
     return NextResponse.json({
       ...result,
-      ai_remaining_today: Math.max(0, DAILY_AI_LIMIT - usageToday),
+      ai_remaining_today: Math.max(0, DAILY_AI_LIMIT - dayCount),
+      ai_remaining_month: Math.max(0, MONTHLY_AI_LIMIT - monthCount),
     })
   } catch (error) {
     console.error("AI evaluation error:", error)

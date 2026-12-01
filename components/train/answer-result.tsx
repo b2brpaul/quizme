@@ -37,8 +37,12 @@ export function AnswerResult({
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
           <p className="text-sm font-medium text-amber-800">
             {selfEvaluateReason === "api_key_missing"
-              ? "AI evaluation is not configured. Add ANTHROPIC_API_KEY in Vercel environment variables."
-              : `AI evaluation failed: ${selfEvaluateReason ?? "unknown error"}. Please evaluate yourself.`}
+              ? "AI evaluation is not configured. Add MISTRAL_API_KEY in Vercel environment variables."
+              : selfEvaluateReason === "monthly_ai_limit"
+                ? "You've reached your monthly free AI evaluations. Self-evaluation stays free and unlimited."
+                : selfEvaluateReason === "daily_ai_limit"
+                  ? "Daily AI limit reached. Self-evaluation stays free and unlimited."
+                  : `AI evaluation failed: ${selfEvaluateReason ?? "unknown error"}. Please evaluate yourself.`}
           </p>
         </div>
 
