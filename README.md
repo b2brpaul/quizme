@@ -16,6 +16,8 @@ Spaced-repetition flashcard app with AI answer grading and AI card generation. L
 - Training: free-text answers graded by AI (paraphrases accepted); exact matches are caught client-side and cost nothing; graceful fallback to self-evaluation
 - AI card generation from pasted notes/course text (editable preview before saving)
 - Stats page: streak, 30-day accuracy and volume, activity heatmap, box distribution, per-folder accuracy — all from `review_history`
+- Import: Anki "Basic" text exports (`#separator`/`#html` headers, escaped newlines, HTML and media stripped), plain CSV or TSV — parsed entirely in the browser with an editable preview; respects the free-plan 100-card limit
+- Export: download your cards as CSV (Excel-friendly) or JSON (keeps folders and Leitner state), all folders or a single one — data portability by design
 - Freemium skeleton: `profiles.plan` (`free`/`pro`), per-user daily anti-abuse cap and monthly AI quotas, 100-card limit for free plans (DB trigger)
 
 ## Environment variables
@@ -55,3 +57,4 @@ npm run dev
 - `/api/evaluate` and `/api/generate` validate their body (zod) and enforce DB-backed daily/monthly quotas
 - No function lets a user self-upgrade their plan: flipping `plan` to `pro` is a server-side operation reserved for the future payment integration
 - The AI key lives only in server-side environment variables, never in the client
+- Import parsing is client-side: the imported file never leaves the browser until the user saves
