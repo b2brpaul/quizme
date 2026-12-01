@@ -1,22 +1,22 @@
 # QuizMe
 
-Spaced-repetition flashcard app with AI answer grading. Live at [quizme-peach.vercel.app](https://quizme-peach.vercel.app).
+Spaced-repetition flashcard app with AI answer grading and AI card generation. Live at [quizme-peach.vercel.app](https://quizme-peach.vercel.app).
 
 ## Stack
 
 - **Next.js 16** (App Router) + React 19 + Tailwind 4 + shadcn/ui
 - **Supabase**: Google OAuth, Postgres with row-level security on all tables
-- **Mistral API** (`mistral-small-latest` by default): judges free-text answers against the expected answer
+- **Mistral API** (`mistral-small-latest` by default): grades free-text answers and generates flashcards from pasted study text
 - Leitner 7-box spaced repetition (intervals 1, 2, 4, 8, 16, 32, 64 days)
 - Deployed on Vercel
 
 ## Key features
 
 - Cards, nested folders, archive, search
-- Training: free-text answers graded by AI (paraphrases and synonyms accepted); exact matches are caught client-side and cost nothing
-- Graceful degradation: if the AI is unavailable or the daily quota is reached, the user self-evaluates
-- Atomic review recording via the `record_review` Postgres RPC (card advance + history insert in one transaction)
-- Per-user daily AI quota via the `ai_usage` table and `bump_ai_usage` RPC
+- Training: free-text answers graded by AI (paraphrases accepted); exact matches are caught client-side and cost nothing; graceful fallback to self-evaluation
+- AI card generation from pasted notes/course text (editable preview before saving)
+- Stats page: streak, 30-day accuracy and volume, activity heatmap, box distribution, per-folder accuracy — all from `review_history`
+- Freemium skeleton: `profiles.plan` (`free`/`pro`), per-user daily anti-abuse cap and monthly AI quotas, 100-card limit for free plans (DB trigger)
 
 ## Environment variables
 
@@ -26,7 +26,9 @@ Spaced-repetition flashcard app with AI answer grading. Live at [quizme-peach.ve
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | yes | Supabase anon key |
 | `MISTRAL_API_KEY` | yes | API key from [console.mistral.ai](https://console.mistral.ai) |
 | `MISTRAL_MODEL` | no | Defaults to `mistral-small-latest` |
-| `AI_DAILY_EVAL_LIMIT` | no | Per-user daily AI evaluations, defaults to 30 |
+| `AI_DAILY_EVAL_LIMIT` | no | Anti-abuse: AI evaluations per user per day (default 60) |
+| `AI_MONTHLY_EVAL_LIMIT` | no | Free-plan monthly AI evaluations (default 30) |
+| `AI_MONTHLY_GEN_LIMIT` | no | Card generations per user per month (default 10) |
 
 See `.env.local.example`.
 
@@ -36,7 +38,8 @@ Apply the files in `supabase/migrations/` in order in the Supabase SQL editor:
 
 1. `001_initial_schema.sql` — tables, RLS, profile trigger
 2. `002_add_archived_at.sql` — card archiving
-3. `003_ai_usage_and_review_rpc.sql` — AI usage quota + atomic `record_review` RPC
+3. `003_ai_usage_and_review_rpc.sql` — AI usage table + atomic `record_review` RPC
+4. `004_plans_and_monthly_quota.sql` — `profiles.plan`, monthly quotas (`bump_ai_quota`), free-plan 100-card limit
 
 ## Local development
 
@@ -49,5 +52,6 @@ npm run dev
 ## Security notes
 
 - All tables are protected by RLS (`auth.uid() = user_id`)
-- `/api/evaluate` validates its body (zod, 2000-char caps) and enforces a per-user daily quota
+- `/api/evaluate` and `/api/generate` validate their body (zod) and enforce DB-backed daily/monthly quotas
+- No function lets a user self-upgrade their plan: flipping `plan` to `pro` is a server-side operation reserved for the future payment integration
 - The AI key lives only in server-side environment variables, never in the client

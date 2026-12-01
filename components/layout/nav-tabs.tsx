@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
-import { BookOpen, Dumbbell, Archive } from "lucide-react"
+import { BookOpen, Dumbbell, Wand2, BarChart3, Archive } from "lucide-react"
 
 const tabs = [
   {
@@ -15,6 +15,16 @@ const tabs = [
     label: "Train",
     href: "/dashboard/train",
     icon: Dumbbell,
+  },
+  {
+    label: "Generate",
+    href: "/dashboard/generate",
+    icon: Wand2,
+  },
+  {
+    label: "Stats",
+    href: "/dashboard/stats",
+    icon: BarChart3,
   },
   {
     label: "Archive",
@@ -36,14 +46,14 @@ export function NavTabs() {
             key={tab.href}
             href={tab.href}
             className={cn(
-              "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors",
+              "flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
               isActive
                 ? "bg-indigo-600 text-white shadow-sm"
                 : "text-muted-foreground hover:text-foreground hover:bg-accent"
             )}
           >
             <Icon className="h-4 w-4" />
-            {tab.label}
+            <span className="hidden md:inline">{tab.label}</span>
           </Link>
         )
       })}

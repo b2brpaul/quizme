@@ -92,7 +92,7 @@ export function TrainingSession({ initialCards }: TrainingSessionProps) {
         // Daily AI quota reached — self-evaluate for free, unlimited
         const errData = await response.json().catch(() => ({}))
         setSelfEvaluateReason(
-          errData.error === "quota_exceeded" ? "daily_ai_limit" : "rate_limited"
+          errData.error === "quota_exceeded" ? "monthly_ai_limit" : "daily_ai_limit"
         )
         setSelfEvaluateMode(true)
         setState("reviewing")

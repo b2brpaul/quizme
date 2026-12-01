@@ -90,8 +90,13 @@ export function CardForm({
       }
       onSuccess()
       onOpenChange(false)
-    } catch {
-      toast.error("Something went wrong. Please try again.")
+    } catch (err) {
+      const message = err instanceof Error ? err.message : ""
+      if (message.includes("free_card_limit_reached")) {
+        toast.error("Free plan is limited to 100 cards. Delete or archive some cards to create more.")
+      } else {
+        toast.error("Something went wrong. Please try again.")
+      }
     } finally {
       setLoading(false)
     }
