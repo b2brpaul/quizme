@@ -485,7 +485,7 @@ export const fr = {
     button: "Ton avis",
     title: "Ton avis façonne QuizMe",
     subtitle: "Beta privée : chaque retour est lu et décide de la suite.",
-    ratingLabel: "Ta note globale",
+    close: "Fermer",
     textLabel: "Ton retour (optionnel)",
     textPlaceholder: "Ce qui te plaît, ce qui casse, ce qui manque…",
     bugHint: "Un bug ? Décris-le ici, on corrige pendant la beta.",
@@ -493,7 +493,6 @@ export const fr = {
     sending: "Envoi…",
     thanks: "Merci ! Ton retour est enregistré.",
     error: "Impossible d'envoyer, réessaie dans un instant.",
-    pickRating: "Choisis d'abord une note",
   },
 
   pwa: {
@@ -993,7 +992,7 @@ export const en: Dictionary = {
     button: "Feedback",
     title: "Your feedback shapes QuizMe",
     subtitle: "Private beta: every piece of feedback is read and drives what comes next.",
-    ratingLabel: "Your overall rating",
+    close: "Close",
     textLabel: "Your feedback (optional)",
     textPlaceholder: "What you like, what breaks, what's missing…",
     bugHint: "Found a bug? Describe it here, we fix it during the beta.",
@@ -1001,7 +1000,6 @@ export const en: Dictionary = {
     sending: "Sending…",
     thanks: "Thanks! Your feedback has been saved.",
     error: "Could not send, please try again in a moment.",
-    pickRating: "Pick a rating first",
   },
 
   pwa: {
