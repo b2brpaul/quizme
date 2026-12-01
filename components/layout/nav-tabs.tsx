@@ -63,13 +63,13 @@ export function NavTabs({ isAdmin = false, className = "" }: { isAdmin?: boolean
             key={tab.href}
             href={tab.href}
             className={cn(
-              "flex items-center gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg text-sm font-medium transition-colors shrink-0 whitespace-nowrap",
+              "flex items-center gap-2 px-3 py-2.5 sm:py-2 rounded-lg text-sm font-medium transition-colors shrink-0 whitespace-nowrap",
               isActive
                 ? "bg-indigo-600 text-white shadow-sm"
                 : "text-muted-foreground hover:text-foreground hover:bg-accent"
             )}
           >
-            <Icon className="h-4 w-4" />
+            <Icon className="h-5 w-5 sm:h-4 sm:w-4" />
             <span className="hidden md:inline">{tab.label}</span>
           </Link>
         )

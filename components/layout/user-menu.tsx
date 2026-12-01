@@ -38,8 +38,8 @@ export function UserMenu({ profile }: UserMenuProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button className="flex items-center gap-2 rounded-full hover:bg-accent px-2 py-1 transition-colors">
-          <Avatar className="h-8 w-8">
+        <button className="flex items-center gap-2 rounded-full hover:bg-accent px-2.5 py-1.5 sm:py-1 transition-colors">
+          <Avatar className="h-9 w-9 sm:h-8 sm:w-8">
             <AvatarImage
               src={profile?.avatar_url ?? undefined}
               alt={profile?.first_name ?? dict.menu.user}

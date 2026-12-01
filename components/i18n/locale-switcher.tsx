@@ -46,7 +46,7 @@ export function LocaleSwitcher({ className, variant = "default" }: LocaleSwitche
           onClick={() => switchTo(l)}
           disabled={pending}
           className={cn(
-            "rounded-full px-2.5 py-1 uppercase tracking-wide transition-colors",
+            "rounded-full px-3 py-1.5 sm:py-1 uppercase tracking-wide transition-colors",
             l === locale
               ? variant === "dark"
                 ? "bg-white text-slate-900"
