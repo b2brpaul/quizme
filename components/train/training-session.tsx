@@ -1,12 +1,12 @@
 "use client"
 
 import { useState } from "react"
+import { toast } from "sonner"
 import { createClient } from "@/lib/supabase/client"
 import { Card, EvaluationResult } from "@/types"
 import {
   getNextBoxOnCorrect,
   getNextBoxOnIncorrect,
-  calculateNextReviewDate,
 } from "@/lib/leitner"
 import { TrainingCard } from "./training-card"
 import { AnswerInput } from "./answer-input"
@@ -88,6 +88,18 @@ export function TrainingSession({ initialCards }: TrainingSessionProps) {
         return
       }
 
+      if (response.status === 429) {
+        // Daily AI quota reached — self-evaluate for free, unlimited
+        const errData = await response.json().catch(() => ({}))
+        setSelfEvaluateReason(
+          errData.error === "quota_exceeded" ? "daily_ai_limit" : "rate_limited"
+        )
+        setSelfEvaluateMode(true)
+        setState("reviewing")
+        setLoading(false)
+        return
+      }
+
       const data = await response.json()
       setResult(data as EvaluationResult)
 
@@ -130,33 +142,22 @@ export function TrainingSession({ initialCards }: TrainingSessionProps) {
     prev: number,
     next: number
   ) {
-    const nextReviewDate = calculateNextReviewDate(next)
-
-    // Update the card
-    await supabase
-      .from("cards")
-      .update({
-        leitner_box: next,
-        next_review_at: nextReviewDate.toISOString(),
-        last_reviewed_at: new Date().toISOString(),
-        review_count: currentCard.review_count + 1,
-        correct_count: isCorrect
-          ? currentCard.correct_count + 1
-          : currentCard.correct_count,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", currentCard.id)
-
-    // Save review history
-    await supabase.from("review_history").insert({
-      card_id: currentCard.id,
-      user_id: currentCard.user_id,
-      user_answer: answer.trim(),
-      is_correct: isCorrect,
-      ai_explanation: explanation,
-      previous_box: prev,
-      new_box: next,
+    // Atomic: advances the card AND inserts the review_history row in one
+    // Postgres transaction (record_review RPC). Counters are incremented
+    // server-side to avoid drift.
+    const { error } = await supabase.rpc("record_review", {
+      p_card_id: currentCard.id,
+      p_user_answer: answer.trim(),
+      p_is_correct: isCorrect,
+      p_explanation: explanation,
+      p_previous_box: prev,
+      p_new_box: next,
     })
+
+    if (error) {
+      console.error("record_review failed:", error)
+      toast.error("Couldn't save this review. Your card progress may not be updated — check your connection and review this card again later.")
+    }
 
     if (isCorrect) {
       setSessionCorrect((c) => c + 1)

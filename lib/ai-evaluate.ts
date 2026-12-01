@@ -1,9 +1,10 @@
-import Anthropic from '@anthropic-ai/sdk'
-import { EvaluationResult } from '@/types'
+// AI answer evaluation — Mistral API (La Plateforme)
+// Migrated from Anthropic Claude Haiku to the Mistral API (api.mistral.ai).
+// On any error the caller falls back to self-evaluation (see /api/evaluate).
 
-const client = new Anthropic({
-  apiKey: process.env.ANTHROPIC_API_KEY,
-})
+import { EvaluationResult } from "@/types"
+
+const MISTRAL_API_URL = "https://api.mistral.ai/v1/chat/completions"
 
 export async function evaluateAnswer(
   expectedAnswer: string,
@@ -22,24 +23,38 @@ User answered: ${userAnswer}
 Reply ONLY with valid JSON, no markdown:
 {"is_correct": true/false, "explanation": "One casual, encouraging sentence under 12 words."}`
 
-  const message = await client.messages.create({
-    model: 'claude-haiku-4-5-20251001',
-    max_tokens: 256,
-    messages: [
-      {
-        role: 'user',
-        content: prompt,
-      },
-    ],
+  const response = await fetch(MISTRAL_API_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${process.env.MISTRAL_API_KEY}`,
+    },
+    body: JSON.stringify({
+      model: process.env.MISTRAL_MODEL || "mistral-small-latest",
+      max_tokens: 256,
+      temperature: 0.1,
+      response_format: { type: "json_object" },
+      messages: [{ role: "user", content: prompt }],
+    }),
   })
 
-  const content = message.content[0]
-  if (content.type !== 'text') {
-    throw new Error('Unexpected response type from Claude')
+  if (!response.ok) {
+    throw new Error(`Mistral API error ${response.status}`)
   }
 
-  // Strip markdown code fences if Claude wraps the JSON
-  const raw = content.text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim()
-  const result = JSON.parse(raw) as EvaluationResult
+  const data = await response.json()
+  const raw: string | undefined = data.choices?.[0]?.message?.content
+  if (!raw) {
+    throw new Error("Empty response from Mistral")
+  }
+
+  // Strip markdown code fences if the model wraps the JSON anyway
+  const cleaned = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim()
+  const result = JSON.parse(cleaned) as EvaluationResult
+
+  if (typeof result.is_correct !== "boolean" || typeof result.explanation !== "string") {
+    throw new Error("Unexpected JSON shape from Mistral")
+  }
+
   return result
 }
