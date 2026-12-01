@@ -4,6 +4,7 @@ import { useRef, useEffect } from "react"
 import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/ui/button"
 import { Loader2, Send } from "lucide-react"
+import { useI18n } from "@/components/i18n/locale-provider"
 
 interface AnswerInputProps {
   value: string
@@ -21,6 +22,7 @@ export function AnswerInput({
   disabled,
 }: AnswerInputProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const { dict } = useI18n()
 
   useEffect(() => {
     textareaRef.current?.focus()
@@ -42,18 +44,18 @@ export function AnswerInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={handleKeyDown}
-        placeholder="Type your answer here..."
+        placeholder={dict.train.placeholder}
         rows={4}
         disabled={loading || disabled}
         className="text-base resize-none"
       />
       <div className="flex items-center justify-between">
         <p className="text-xs text-muted-foreground">
-          Press{" "}
+          {dict.train.press}{" "}
           <kbd className="px-1.5 py-0.5 text-xs bg-muted border border-border rounded">
             ⌘ Enter
           </kbd>{" "}
-          to submit
+          {dict.train.toSubmit}
         </p>
         <Button
           onClick={onSubmit}
@@ -63,12 +65,12 @@ export function AnswerInput({
           {loading ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
-              Checking...
+              {dict.train.checking}
             </>
           ) : (
             <>
               <Send className="h-4 w-4" />
-              Submit Answer
+              {dict.train.submit}
             </>
           )}
         </Button>

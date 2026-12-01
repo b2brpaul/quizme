@@ -17,6 +17,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog"
+import { useI18n } from "@/components/i18n/locale-provider"
 
 interface CardItemProps {
   card: Card
@@ -40,6 +41,7 @@ export function CardItem({ card, folders, onEdit, onDelete, onDuplicate, onFolde
   const wasTouchRef = useRef(false)
   const wasScrollingRef = useRef(false)
   const supabase = createClient()
+  const { dict, locale } = useI18n()
 
   function handleTouchStart(e: React.TouchEvent) {
     const t = e.touches[0]
@@ -90,20 +92,20 @@ export function CardItem({ card, folders, onEdit, onDelete, onDuplicate, onFolde
       .update({ archived_at: new Date().toISOString(), updated_at: new Date().toISOString() })
       .eq("id", card.id)
     if (error) {
-      toast.error("Failed to archive card")
+      toast.error(dict.knowledge.failedArchive)
       return
     }
-    toast.success("Card archived")
+    toast.success(dict.knowledge.cardArchived)
     onDelete() // refresh list
   }
 
   async function handleDelete() {
     const { error } = await supabase.from("cards").delete().eq("id", card.id)
     if (error) {
-      toast.error("Failed to delete card")
+      toast.error(dict.knowledge.failedDelete)
       return
     }
-    toast.success("Card deleted")
+    toast.success(dict.knowledge.cardDeleted)
     onDelete()
   }
 
@@ -113,10 +115,10 @@ export function CardItem({ card, folders, onEdit, onDelete, onDuplicate, onFolde
       .update({ folder_id: folderId, updated_at: new Date().toISOString() })
       .eq("id", card.id)
     if (error) {
-      toast.error("Failed to update folder")
+      toast.error(dict.knowledge.failedUpdateFolder)
       return
     }
-    toast.success(folderId ? "Card moved to folder" : "Removed from folder")
+    toast.success(folderId ? dict.knowledge.movedToFolder : dict.knowledge.removedFromFolder)
     setShowFolderDialog(false)
     onFolderChange()
   }
@@ -133,7 +135,7 @@ export function CardItem({ card, folders, onEdit, onDelete, onDuplicate, onFolde
           style={{ opacity: deleteIntensity }}
         >
           <Archive className="h-6 w-6 text-white" />
-          <span className="text-white text-xs font-semibold">Archive</span>
+          <span className="text-white text-xs font-semibold">{dict.knowledge.archiveZone}</span>
         </div>
 
         {/* Swipe-right zone: folder (revealed on left) */}
@@ -142,7 +144,7 @@ export function CardItem({ card, folders, onEdit, onDelete, onDuplicate, onFolde
           style={{ opacity: folderIntensity }}
         >
           <FolderOpen className="h-6 w-6 text-white" />
-          <span className="text-white text-xs font-semibold">Folder</span>
+          <span className="text-white text-xs font-semibold">{dict.knowledge.folderZone}</span>
         </div>
 
         {/* Card (translates on swipe) */}
@@ -172,7 +174,7 @@ export function CardItem({ card, folders, onEdit, onDelete, onDuplicate, onFolde
                     {card.leitner_box}
                   </span>
                   <span className="text-xs font-medium text-muted-foreground">
-                    {getBoxLabelUtil(card.leitner_box)}
+                    {getBoxLabelUtil(card.leitner_box, locale)}
                   </span>
                 </div>
                 <div
@@ -205,10 +207,10 @@ export function CardItem({ card, folders, onEdit, onDelete, onDuplicate, onFolde
                 )}
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-muted-foreground">
-                    {formatRelativeDate(card.next_review_at)}
+                    {formatRelativeDate(card.next_review_at, locale)}
                   </span>
                   <span className="text-[10px] font-medium text-indigo-400 bg-indigo-50 px-1.5 py-0.5 rounded-full select-none">
-                    tap to flip
+                    {dict.knowledge.tapToFlip}
                   </span>
                 </div>
               </div>
@@ -218,7 +220,7 @@ export function CardItem({ card, folders, onEdit, onDelete, onDuplicate, onFolde
             <div className="card-face card-face-back w-full rounded-xl border border-indigo-200 bg-indigo-50 shadow-sm p-4 flex flex-col">
               <div className="flex items-center justify-between mb-3">
                 <span className="text-xs font-semibold text-indigo-500 uppercase tracking-wide">
-                  Answer
+                  {dict.knowledge.answer}
                 </span>
                 <button
                   onClick={(e) => {
@@ -227,7 +229,7 @@ export function CardItem({ card, folders, onEdit, onDelete, onDuplicate, onFolde
                   }}
                   className="text-xs text-indigo-400 hover:text-indigo-600"
                 >
-                  flip back
+                  {dict.knowledge.flipBack}
                 </button>
               </div>
               <div className="flex-1 flex items-start">
@@ -244,7 +246,7 @@ export function CardItem({ card, folders, onEdit, onDelete, onDuplicate, onFolde
       <Dialog open={showArchiveDialog} onOpenChange={setShowArchiveDialog}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>What do you want to do?</DialogTitle>
+            <DialogTitle>{dict.knowledge.archiveDialogTitle}</DialogTitle>
           </DialogHeader>
           <p className="text-sm text-muted-foreground line-clamp-2">{card.question}</p>
           <div className="flex flex-col gap-2 pt-1">
@@ -256,7 +258,7 @@ export function CardItem({ card, folders, onEdit, onDelete, onDuplicate, onFolde
               }}
             >
               <Archive className="h-4 w-4" />
-              Archive — keep it, remove from deck
+              {dict.knowledge.archiveKeep}
             </Button>
             <Button
               variant="destructive"
@@ -267,12 +269,12 @@ export function CardItem({ card, folders, onEdit, onDelete, onDuplicate, onFolde
               }}
             >
               <Trash2 className="h-4 w-4" />
-              Delete permanently
+              {dict.knowledge.deletePermanently}
             </Button>
           </div>
           <DialogFooter>
             <Button variant="outline" className="w-full" onClick={() => setShowArchiveDialog(false)}>
-              Cancel
+              {dict.knowledge.cancel}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -282,7 +284,7 @@ export function CardItem({ card, folders, onEdit, onDelete, onDuplicate, onFolde
       <Dialog open={showFolderDialog} onOpenChange={setShowFolderDialog}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>Move to folder</DialogTitle>
+            <DialogTitle>{dict.knowledge.moveToFolder}</DialogTitle>
           </DialogHeader>
           <div className="space-y-1 pt-1">
             <button
@@ -295,7 +297,7 @@ export function CardItem({ card, folders, onEdit, onDelete, onDuplicate, onFolde
               )}
             >
               <FolderOpen className="h-4 w-4 shrink-0" />
-              No folder
+              {dict.knowledge.noFolder}
             </button>
             {folders.map((folder) => (
               <button

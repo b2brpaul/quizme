@@ -20,6 +20,7 @@ import {
   ParsedCard,
   parseImportText,
 } from "@/lib/import-export"
+import { useI18n } from "@/components/i18n/locale-provider"
 
 interface ImportableCard extends ParsedCard {
   keep: boolean
@@ -47,6 +48,7 @@ export function ImportForm({
   const fileRef = useRef<HTMLInputElement>(null)
   const router = useRouter()
   const supabase = createClient()
+  const { dict } = useI18n()
 
   const capacity =
     plan === "free" ? Math.max(0, FREE_CARD_LIMIT - currentCardCount) : null
@@ -56,7 +58,7 @@ export function ImportForm({
     const file = event.target.files?.[0]
     if (!file) return
     if (file.size > MAX_IMPORT_BYTES) {
-      toast.error("File too large (max 2 MB).")
+      toast.error(dict.importForm.fileTooLarge)
       return
     }
     const text = await file.text()
@@ -69,13 +71,7 @@ export function ImportForm({
     if (!text.trim()) return
 
     if (capacity === 0) {
-      toast.error(
-        "Free plan is limited to " +
-          FREE_CARD_LIMIT +
-          " cards and you already have " +
-          currentCardCount +
-          ". Archive or delete some cards first."
-      )
+      toast.error(dict.importForm.freeLimitFull.replace("{limit}", String(FREE_CARD_LIMIT)).replace("{used}", String(currentCardCount)))
       return
     }
 
@@ -83,28 +79,20 @@ export function ImportForm({
 
     if (result.cards.length === 0) {
       setCards(null)
-      toast.error(
-        "No cards found. Expected an Anki text export or a file with question,answer columns."
-      )
+      toast.error(dict.importForm.noCards)
       return
     }
 
     let list = result.cards
     if (capacity !== null && list.length > capacity) {
       list = list.slice(0, capacity)
-      toast.warning(
-        "Free plan is limited to " +
-          FREE_CARD_LIMIT +
-          " cards. Only the first " +
-          capacity +
-          " were kept."
-      )
+      toast.warning(dict.importForm.freeLimitTruncated.replace("{limit}", String(FREE_CARD_LIMIT)).replace("{n}", String(capacity)))
     }
 
     setCards(list.map((c) => ({ ...c, keep: true })))
     setFormat(result.format)
     if (result.skipped > 0) {
-      toast.info(result.skipped + " empty or invalid lines were skipped.")
+      toast.info(dict.importForm.skipped.replace("{n}", String(result.skipped)))
     }
   }
 
@@ -113,7 +101,7 @@ export function ImportForm({
     const valid = cards
       .filter((c) => c.keep && c.question.trim() && c.answer.trim())
     if (valid.length === 0) {
-      toast.error("Every card needs a question and an answer.")
+      toast.error(dict.importForm.needBoth)
       return
     }
 
@@ -144,21 +132,17 @@ export function ImportForm({
         inserted += chunk.length
       }
 
-      toast.success(inserted + " cards imported.")
+      toast.success(dict.importForm.importedToast.replace("{n}", String(inserted)))
       router.push("/dashboard/knowledge")
       router.refresh()
     } catch (err) {
       const message = err instanceof Error ? err.message : ""
       if (message.startsWith("free_card_limit_reached")) {
         const done = message.split(":")[1] ?? "0"
-        toast.error(
-          "Free plan is limited to 100 cards. " +
-            done +
-            " cards were imported before the limit was reached."
-        )
+        toast.error(dict.importForm.limitReached.replace("{done}", done))
         router.refresh()
       } else {
-        toast.error("Import failed. Check the file format and try again.")
+        toast.error(dict.importForm.importFailed)
       }
     } finally {
       setImporting(false)
@@ -185,14 +169,14 @@ export function ImportForm({
     <div className="space-y-6">
       <div className="rounded-xl border border-border bg-card p-5 space-y-4">
         <div className="space-y-1">
-          <h2 className="text-lg font-semibold">Import from Anki or CSV</h2>
+          <h2 className="text-lg font-semibold">{dict.importForm.importTitle}</h2>
           <p className="text-xs text-muted-foreground">
-            Parsed in your browser — the file never leaves your device until you save.
+            {dict.importForm.privacyNote}
           </p>
         </div>
 
         <div className="space-y-2">
-          <Label>From a file (Anki .txt export, .tsv or .csv)</Label>
+          <Label>{dict.importForm.fromFile}</Label>
           <input
             ref={fileRef}
             type="file"
@@ -206,12 +190,12 @@ export function ImportForm({
             onClick={() => fileRef.current?.click()}
           >
             <FileUp className="h-4 w-4" />
-            {fileName ?? "Choose a file"}
+            {fileName ?? dict.importForm.chooseFile}
           </Button>
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="paste">…or paste rows (one card per line)</Label>
+          <Label htmlFor="paste">{dict.importForm.orPaste}</Label>
           <Textarea
             id="paste"
             rows={5}
@@ -221,7 +205,7 @@ export function ImportForm({
               setFileName(null)
             }}
             placeholder={
-              "What is the capital of France?\tParis\nWhat does RGPD stand for?\tGeneral Data Protection Regulation"
+              "Quelle est la capitale de la France ?\tParis\nQue signifie RGPD ?\tRèglement général sur la protection des données"
             }
           />
           <Button
@@ -231,21 +215,21 @@ export function ImportForm({
             disabled={!rawText.trim()}
           >
             <Upload className="h-4 w-4" />
-            Parse
+            {dict.importForm.parse}
           </Button>
         </div>
 
         <div className="space-y-2">
-          <Label>Destination folder</Label>
+          <Label>{dict.importForm.folderLabel}</Label>
           <Select
             value={folderId ?? "none"}
             onValueChange={(v) => setFolderId(v === "none" ? null : v)}
           >
             <SelectTrigger>
-              <SelectValue placeholder="No folder" />
+              <SelectValue placeholder={dict.importForm.noFolder} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="none">No folder</SelectItem>
+              <SelectItem value="none">{dict.importForm.noFolder}</SelectItem>
               {folders.map((folder) => (
                 <SelectItem key={folder.id} value={folder.id}>
                   {folder.name}
@@ -261,8 +245,7 @@ export function ImportForm({
               "text-xs " + (capacity === 0 ? "text-red-500" : "text-muted-foreground")
             }
           >
-            Free plan: {currentCardCount}/{FREE_CARD_LIMIT} cards used — you can
-            import {capacity} more.
+            {dict.importForm.capacityLine.replace("{used}", String(currentCardCount)).replace("{limit}", String(FREE_CARD_LIMIT)).replace("{n}", String(capacity))}
           </p>
         )}
       </div>
@@ -271,7 +254,7 @@ export function ImportForm({
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-semibold">
-              {keptCount} of {cards.length} card{cards.length === 1 ? "" : "s"} kept ({format})
+              {dict.importForm.kept.replace("{kept}", String(keptCount)).replace("{total}", String(cards.length)).replace("{format}", format)}
             </h2>
             <div className="flex items-center gap-2">
               {cards.some((c) => !c.keep) && (
@@ -281,7 +264,7 @@ export function ImportForm({
                   className="gap-2 text-red-600 hover:text-red-700"
                 >
                   <Trash2 className="h-4 w-4" />
-                  Delete unchecked ({cards.filter((c) => !c.keep).length})
+                  {dict.importForm.deleteUnchecked.replace("{n}", String(cards.filter((c) => !c.keep).length))}
                 </Button>
               )}
               <Button
@@ -292,10 +275,10 @@ export function ImportForm({
                 {importing ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Importing…
+                    {dict.importForm.importing}
                   </>
                 ) : (
-                  "Import " + keptCount + " card" + (keptCount === 1 ? "" : "s")
+                  dict.importForm.importBtn.replace("{n}", String(keptCount))
                 )}
               </Button>
             </div>
@@ -303,7 +286,7 @@ export function ImportForm({
 
           {cards.length > PREVIEW_LIMIT && (
             <p className="text-xs text-muted-foreground">
-              Showing the first {PREVIEW_LIMIT} — all {cards.length} will be imported.
+              {dict.importForm.previewNote.replace("{preview}", String(PREVIEW_LIMIT)).replace("{total}", String(cards.length))}
             </p>
           )}
 
@@ -317,7 +300,7 @@ export function ImportForm({
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                  Card {i + 1}
+                  {dict.importForm.cardN.replace("{n}", String(i + 1))}
                 </span>
                 <label className="flex items-center gap-2 text-xs font-medium cursor-pointer select-none">
                   <input
@@ -326,12 +309,12 @@ export function ImportForm({
                     onChange={() => toggleKeep(i)}
                     className="h-4 w-4 accent-indigo-600"
                   />
-                  Keep
+                  {dict.importForm.keep}
                 </label>
               </div>
               <div className="grid gap-3">
                 <div className="space-y-1">
-                  <Label className="text-xs">Question</Label>
+                  <Label className="text-xs">{dict.importForm.question}</Label>
                   <Textarea
                     value={card.question}
                     onChange={(e) => updateCard(i, "question", e.target.value)}
@@ -339,7 +322,7 @@ export function ImportForm({
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs">Answer</Label>
+                  <Label className="text-xs">{dict.importForm.answer}</Label>
                   <Textarea
                     value={card.answer}
                     onChange={(e) => updateCard(i, "answer", e.target.value)}

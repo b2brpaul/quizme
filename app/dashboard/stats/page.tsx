@@ -1,8 +1,10 @@
 import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
+import { getI18n } from "@/lib/i18n/server"
 
-export const metadata = {
-  title: "Stats — QuizMe",
+export async function generateMetadata() {
+  const { dict } = await getI18n()
+  return { title: dict.stats.metaTitle }
 }
 
 function dayKey(d: Date): string {
@@ -17,6 +19,7 @@ export default async function StatsPage() {
 
   if (!user) redirect("/login")
 
+  const { dict } = await getI18n()
   const now = new Date()
   const cutoff30 = new Date(now.getTime() - 30 * 86400000)
 
@@ -113,9 +116,9 @@ export default async function StatsPage() {
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Your statistics</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{dict.stats.title}</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Built from your review history — every training session counts.
+          {dict.stats.subtitle}
         </p>
       </div>
 
@@ -124,7 +127,7 @@ export default async function StatsPage() {
         <div className="rounded-xl border border-border bg-card p-5">
           <p className="text-3xl font-bold text-orange-600">🔥 {streak}</p>
           <p className="text-xs text-muted-foreground mt-1 font-medium">
-            day{streak === 1 ? "" : "s"} streak
+            {streak === 1 ? dict.stats.streakSingular : dict.stats.streakPlural}
           </p>
         </div>
         <div className="rounded-xl border border-border bg-card p-5">
@@ -132,13 +135,13 @@ export default async function StatsPage() {
             {accuracy30 !== null ? `${accuracy30}%` : "—"}
           </p>
           <p className="text-xs text-muted-foreground mt-1 font-medium">
-            accuracy (30 days)
+            {dict.stats.accuracyLabel}
           </p>
         </div>
         <div className="rounded-xl border border-border bg-card p-5">
           <p className="text-3xl font-bold">{reviews30}</p>
           <p className="text-xs text-muted-foreground mt-1 font-medium">
-            reviews (30 days)
+            {dict.stats.reviewsLabel}
           </p>
         </div>
         <div className="rounded-xl border border-border bg-card p-5">
@@ -149,7 +152,7 @@ export default async function StatsPage() {
             </span>
           </p>
           <p className="text-xs text-muted-foreground mt-1 font-medium">
-            mastered cards
+            {dict.stats.masteredLabel}
           </p>
         </div>
       </div>
@@ -164,48 +167,46 @@ export default async function StatsPage() {
       >
         <div>
           <p className="font-semibold">
-            {dueToday > 0 ? `${dueToday} cards to review today` : "All caught up!"}
+            {dueToday > 0 ? dict.stats.dueToday.replace("{n}", String(dueToday)) : dict.stats.allCaughtUp}
           </p>
           <p className="text-sm text-muted-foreground">
-            {dueToday > 0
-              ? "Keep the streak alive — a session today counts."
-              : "Come back tomorrow, or add new cards to get ahead."}
+            {{dueToday > 0 ? dict.stats.keepStreak : dict.stats.comeBack}}
           </p>
         </div>
         <a
           href="/dashboard/train"
           className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition-colors"
         >
-          Train now
+          {dict.stats.trainNow}
         </a>
       </div>
 
       {/* Heatmap */}
       <div className="rounded-xl border border-border bg-card p-5">
-        <p className="text-sm font-semibold mb-4">Review activity (last 12 weeks)</p>
+        <p className="text-sm font-semibold mb-4">{dict.stats.heatmapTitle}</p>
         <div className="flex flex-wrap gap-1">
           {heatDays.map((d) => (
             <div
               key={d.date}
-              title={`${d.date}: ${d.count} review${d.count === 1 ? "" : "s"}`}
+              title={`${d.date}: ${d.count} ${dict.stats.reviewWord}`}
               className={`w-4 h-4 rounded-sm ${heatColor(d.count)}`}
             />
           ))}
         </div>
         <div className="flex items-center gap-2 mt-3 text-xs text-muted-foreground">
-          <span>Less</span>
+          <span>{dict.stats.less}</span>
           <span className="w-4 h-4 rounded-sm bg-slate-100" />
           <span className="w-4 h-4 rounded-sm bg-indigo-200" />
           <span className="w-4 h-4 rounded-sm bg-indigo-400" />
           <span className="w-4 h-4 rounded-sm bg-indigo-600" />
-          <span>More</span>
+          <span>{dict.stats.more}</span>
         </div>
       </div>
 
       {/* Box distribution */}
       <div className="rounded-xl border border-border bg-card p-5">
         <p className="text-sm font-semibold mb-4">
-          Mastery distribution (Leitner boxes)
+          {dict.stats.boxesTitle}
         </p>
         <div className="flex items-end gap-2 h-32">
           {boxDist.map((count, box) => (
@@ -228,7 +229,7 @@ export default async function StatsPage() {
       {/* Per-folder accuracy */}
       {folderStats.length > 0 && (
         <div className="rounded-xl border border-border bg-card p-5">
-          <p className="text-sm font-semibold mb-4">Accuracy by folder (30 days)</p>
+          <p className="text-sm font-semibold mb-4">{dict.stats.folderAccuracyTitle}</p>
           <div className="space-y-3">
             {folderStats.map((f) => (
               <div key={f.name} className="flex items-center gap-3">
@@ -246,7 +247,7 @@ export default async function StatsPage() {
                   />
                 </div>
                 <span className="text-xs text-muted-foreground w-20 text-right">
-                  {f.accuracy}% · {f.total} rev.
+                  {f.accuracy}% · {f.total} {dict.stats.revShort}
                 </span>
               </div>
             ))}

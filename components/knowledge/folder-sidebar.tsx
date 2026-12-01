@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { FolderOpen, FolderClosed, Plus, MoreHorizontal, Pencil, Trash2 } from "lucide-react"
 import { toast } from "sonner"
+import { useI18n } from "@/components/i18n/locale-provider"
 
 interface FolderSidebarProps {
   folders: Folder[]
@@ -33,11 +34,12 @@ export function FolderSidebar({
   const [showFolderForm, setShowFolderForm] = useState(false)
   const [editingFolder, setEditingFolder] = useState<Folder | null>(null)
   const supabase = createClient()
+  const { dict } = useI18n()
 
   async function handleDeleteFolder(folder: Folder) {
     if (
       !confirm(
-        `Delete "${folder.name}"? Cards inside will not be deleted — they'll be moved to "All Cards".`
+        dict.knowledge.confirmDeleteFolder.replace("{name}", folder.name)
       )
     )
       return
@@ -48,14 +50,14 @@ export function FolderSidebar({
       .eq("id", folder.id)
 
     if (error) {
-      toast.error("Failed to delete folder")
+      toast.error(dict.knowledge.failedDeleteFolder)
       return
     }
 
     if (selectedFolderId === folder.id) {
       onSelectFolder(null)
     }
-    toast.success("Folder deleted")
+    toast.success(dict.knowledge.folderDeleted)
     onFoldersChange()
   }
 
@@ -73,7 +75,7 @@ export function FolderSidebar({
           )}
         >
           <FolderOpen className="h-4 w-4 shrink-0" />
-          <span className="flex-1 truncate">All Cards</span>
+          <span className="flex-1 truncate">{dict.knowledge.allCards}</span>
           <span className="text-xs bg-slate-200 text-slate-600 rounded-full px-2 py-0.5">
             {totalCards}
           </span>
@@ -116,14 +118,14 @@ export function FolderSidebar({
                   }}
                 >
                   <Pencil className="mr-2 h-4 w-4" />
-                  Rename
+                  {dict.knowledge.rename}
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => handleDeleteFolder(folder)}
                   className="text-destructive focus:text-destructive"
                 >
                   <Trash2 className="mr-2 h-4 w-4" />
-                  Delete
+                  {dict.knowledge.deleteLabel}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -143,7 +145,7 @@ export function FolderSidebar({
           }}
         >
           <Plus className="h-4 w-4" />
-          New Folder
+          {dict.knowledge.newFolder}
         </Button>
       </div>
 

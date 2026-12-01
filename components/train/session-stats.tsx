@@ -1,3 +1,5 @@
+import { useI18n } from "@/components/i18n/locale-provider"
+
 interface SessionStatsProps {
   current: number
   total: number
@@ -11,6 +13,7 @@ export function SessionStats({
   correct,
   incorrect,
 }: SessionStatsProps) {
+  const { dict } = useI18n()
   const progress = total > 0 ? (current / total) * 100 : 0
 
   return (
@@ -33,11 +36,11 @@ export function SessionStats({
         <div className="flex items-center gap-4 text-sm">
           <span className="flex items-center gap-1.5 text-green-600 font-medium">
             <span className="w-2 h-2 rounded-full bg-green-500" />
-            {correct} correct
+            {correct} {correct === 1 ? dict.train.correctSingular : dict.train.correctPlural}
           </span>
           <span className="flex items-center gap-1.5 text-red-500 font-medium">
             <span className="w-2 h-2 rounded-full bg-red-400" />
-            {incorrect} incorrect
+            {incorrect} {incorrect === 1 ? dict.train.incorrectSingular : dict.train.incorrectPlural}
           </span>
         </div>
       )}

@@ -18,6 +18,7 @@ import {
   cardsToJson,
   downloadFile,
 } from "@/lib/import-export"
+import { useI18n } from "@/components/i18n/locale-provider"
 
 export function ExportForm({
   cards,
@@ -27,6 +28,7 @@ export function ExportForm({
   folderNames: Record<string, string>
 }) {
   const [folderFilter, setFolderFilter] = useState<string>("all")
+  const { dict } = useI18n()
 
   const filtered = useMemo(
     () =>
@@ -40,12 +42,12 @@ export function ExportForm({
     const ids = Array.from(
       new Set(cards.map((c) => c.folder_id).filter((id): id is string => id !== null))
     )
-    return ids.map((id) => ({ id, name: folderNames[id] ?? "Untitled" }))
+    return ids.map((id) => ({ id, name: folderNames[id] ?? dict.exportForm.untitled }))
   }, [cards, folderNames])
 
   function exportAs(kind: "csv" | "json") {
     if (filtered.length === 0) {
-      toast.error("No cards to export.")
+      toast.error(dict.exportForm.noCardsToExport)
       return
     }
     const stamp = new Date().toISOString().slice(0, 10)
@@ -72,22 +74,21 @@ export function ExportForm({
   return (
     <div className="rounded-xl border border-border bg-card p-5 space-y-4">
       <div className="space-y-1">
-        <h2 className="text-lg font-semibold">Export your cards</h2>
+        <h2 className="text-lg font-semibold">{dict.exportForm.exportTitle}</h2>
         <p className="text-xs text-muted-foreground">
-          Your data stays yours: download everything, anytime. The JSON export
-          keeps folders and Leitner state.
+          {dict.exportForm.exportNote}
         </p>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-4">
         <div className="space-y-2 flex-1">
-          <Label>Folder</Label>
+          <Label>{dict.exportForm.folderLabel}</Label>
           <Select value={folderFilter} onValueChange={setFolderFilter}>
             <SelectTrigger>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All folders ({cards.length})</SelectItem>
+              <SelectItem value="all">{dict.exportForm.allFolders.replace("{n}", String(cards.length))}</SelectItem>
               {folderOptions.map((folder) => (
                 <SelectItem key={folder.id} value={folder.id}>
                   {folder.name}
@@ -119,7 +120,7 @@ export function ExportForm({
       </div>
 
       <p className="text-xs text-muted-foreground">
-        {filtered.length} card{filtered.length === 1 ? "" : "s"} to export.
+        {dict.exportForm.nToExport.replace("{n}", String(filtered.length))}
       </p>
     </div>
   )

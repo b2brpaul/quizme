@@ -2,9 +2,11 @@ import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 import { GenerateForm } from "@/components/generate/generate-form"
 import { Folder } from "@/types"
+import { getI18n } from "@/lib/i18n/server"
 
-export const metadata = {
-  title: "Generate cards — QuizMe",
+export async function generateMetadata() {
+  const { dict } = await getI18n()
+  return { title: dict.generate.metaTitle }
 }
 
 export default async function GeneratePage() {
@@ -15,6 +17,7 @@ export default async function GeneratePage() {
 
   if (!user) redirect("/login")
 
+  const { dict } = await getI18n()
   const { data: folders } = await supabase
     .from("folders")
     .select("id, name")
@@ -24,10 +27,9 @@ export default async function GeneratePage() {
   return (
     <div className="max-w-3xl mx-auto">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold tracking-tight">Generate cards with AI</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{dict.generate.title}</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Paste your course notes, a summary or any study text. The AI turns it into
-          flashcards you can edit before adding them to your deck.
+          {dict.generate.subtitle}
         </p>
       </div>
       <GenerateForm folders={(folders ?? []) as Folder[]} />

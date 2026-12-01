@@ -5,6 +5,7 @@ import { EvaluationResult } from "@/types"
 import { CheckCircle, XCircle, ArrowRight, ChevronDown, ChevronUp } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useState } from "react"
+import { useI18n } from "@/components/i18n/locale-provider"
 
 interface AnswerResultProps {
   result: EvaluationResult | null
@@ -30,6 +31,7 @@ export function AnswerResult({
   onSelfEvaluate,
 }: AnswerResultProps) {
   const [showAnswer, setShowAnswer] = useState(false)
+  const { dict } = useI18n()
 
   if (selfEvaluateMode && onSelfEvaluate) {
     return (
@@ -37,25 +39,25 @@ export function AnswerResult({
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
           <p className="text-sm font-medium text-amber-800">
             {selfEvaluateReason === "api_key_missing"
-              ? "AI evaluation is not configured. Add MISTRAL_API_KEY in Vercel environment variables."
+              ? dict.train.selfEvalApiKey
               : selfEvaluateReason === "monthly_ai_limit"
-                ? "You've reached your monthly free AI evaluations. Self-evaluation stays free and unlimited."
+                ? dict.train.selfEvalMonthly
                 : selfEvaluateReason === "daily_ai_limit"
-                  ? "Daily AI limit reached. Self-evaluation stays free and unlimited."
-                  : `AI evaluation failed: ${selfEvaluateReason ?? "unknown error"}. Please evaluate yourself.`}
+                  ? dict.train.selfEvalDaily
+                  : dict.train.selfEvalFailed.replace("{reason}", selfEvaluateReason ?? dict.train.unknownError)}
           </p>
         </div>
 
         <div className="rounded-xl border border-border bg-card p-4 space-y-3">
           <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
-            Your answer
+            {dict.train.yourAnswer}
           </p>
           <p className="text-base">{userAnswer}</p>
         </div>
 
         <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-4 space-y-3">
           <p className="text-sm font-semibold text-indigo-500 uppercase tracking-wide">
-            Expected answer
+            {dict.train.expectedAnswer}
           </p>
           <p className="text-base text-indigo-900">{expectedAnswer}</p>
         </div>
@@ -65,13 +67,13 @@ export function AnswerResult({
             className="flex-1 bg-green-600 hover:bg-green-700 gap-2"
             onClick={() => onSelfEvaluate(true)}
           >
-            <CheckCircle className="h-4 w-4" />I got it right
+            <CheckCircle className="h-4 w-4" />{dict.train.gotItRight}
           </Button>
           <Button
             className="flex-1 bg-red-600 hover:bg-red-700 gap-2"
             onClick={() => onSelfEvaluate(false)}
           >
-            <XCircle className="h-4 w-4" />I got it wrong
+            <XCircle className="h-4 w-4" />{dict.train.gotItWrong}
           </Button>
         </div>
       </div>
@@ -103,7 +105,7 @@ export function AnswerResult({
               result.is_correct ? "text-green-800" : "text-red-800"
             )}
           >
-            {result.is_correct ? "Correct!" : "Not quite right"}
+            {result.is_correct ? dict.train.correctBanner : dict.train.incorrectBanner}
           </p>
           <p
             className={cn(
@@ -119,11 +121,11 @@ export function AnswerResult({
       {/* Box progression */}
       <div className="rounded-xl border border-border bg-muted/30 p-4">
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
-          Card progress
+          {dict.train.cardProgress}
         </p>
         <div className="flex items-center gap-2 text-sm font-medium">
           <span className="px-2.5 py-0.5 bg-slate-200 text-slate-700 rounded-full">
-            Box {previousBox}
+            {dict.train.box} {previousBox}
           </span>
           <ArrowRight className="h-4 w-4 text-muted-foreground" />
           <span
@@ -134,11 +136,11 @@ export function AnswerResult({
                 : "bg-red-100 text-red-700"
             )}
           >
-            Box {newBox}
+            {dict.train.box} {newBox}
           </span>
           {result.is_correct && newBox === 7 && (
             <span className="ml-2 text-indigo-600 font-semibold">
-              Mastered! 🎉
+              {dict.train.mastered}
             </span>
           )}
         </div>
@@ -150,7 +152,7 @@ export function AnswerResult({
           className="w-full flex items-center justify-between p-4 text-sm font-medium hover:bg-accent transition-colors rounded-xl"
           onClick={() => setShowAnswer((s) => !s)}
         >
-          <span>Expected answer</span>
+          <span>{dict.train.expectedAnswer}</span>
           {showAnswer ? (
             <ChevronUp className="h-4 w-4 text-muted-foreground" />
           ) : (
@@ -166,7 +168,7 @@ export function AnswerResult({
 
       {/* Next button */}
       <Button onClick={onNext} className="w-full gap-2" size="lg">
-        Next Card
+        {dict.train.nextCard}
         <ArrowRight className="h-4 w-4" />
       </Button>
     </div>

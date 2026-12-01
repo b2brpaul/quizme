@@ -13,6 +13,7 @@ import {
 import { MoreHorizontal, Pencil, Trash2, Copy, Archive } from "lucide-react"
 import { toast } from "sonner"
 import { Card } from "@/types"
+import { useI18n } from "@/components/i18n/locale-provider"
 
 interface CardActionsProps {
   card: Card
@@ -29,6 +30,7 @@ export function CardActions({
 }: CardActionsProps) {
   const [loading, setLoading] = useState(false)
   const supabase = createClient()
+  const { dict } = useI18n()
 
   async function handleArchive() {
     setLoading(true)
@@ -38,23 +40,23 @@ export function CardActions({
       .eq("id", card.id)
     setLoading(false)
     if (error) {
-      toast.error("Failed to archive card")
+      toast.error(dict.knowledge.failedArchive)
       return
     }
-    toast.success("Card archived")
+    toast.success(dict.knowledge.cardArchived)
     onDelete()
   }
 
   async function handleDelete() {
-    if (!confirm("Delete this card permanently? This cannot be undone.")) return
+    if (!confirm(dict.knowledge.confirmDeleteCard)) return
     setLoading(true)
     const { error } = await supabase.from("cards").delete().eq("id", card.id)
     setLoading(false)
     if (error) {
-      toast.error("Failed to delete card")
+      toast.error(dict.knowledge.failedDelete)
       return
     }
-    toast.success("Card deleted")
+    toast.success(dict.knowledge.cardDeleted)
     onDelete()
   }
 
@@ -75,10 +77,10 @@ export function CardActions({
     })
     setLoading(false)
     if (error) {
-      toast.error("Failed to duplicate card")
+      toast.error(dict.knowledge.failedDuplicate)
       return
     }
-    toast.success("Card duplicated")
+    toast.success(dict.knowledge.cardDuplicated)
     onDuplicate()
   }
 
@@ -92,23 +94,23 @@ export function CardActions({
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={() => onEdit(card)}>
           <Pencil className="mr-2 h-4 w-4" />
-          Edit
+          {dict.knowledge.edit}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={handleDuplicate}>
           <Copy className="mr-2 h-4 w-4" />
-          Duplicate
+          {dict.knowledge.duplicate}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={handleArchive} className="text-amber-600 focus:text-amber-600">
           <Archive className="mr-2 h-4 w-4" />
-          Archive
+          {dict.knowledge.archive}
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={handleDelete}
           className="text-destructive focus:text-destructive"
         >
           <Trash2 className="mr-2 h-4 w-4" />
-          Delete
+          {dict.knowledge.deleteLabel}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

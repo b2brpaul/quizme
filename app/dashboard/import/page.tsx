@@ -3,9 +3,11 @@ import { createClient } from "@/lib/supabase/server"
 import { ImportForm } from "@/components/import/import-form"
 import { ExportForm } from "@/components/import/export-form"
 import { ExportCard } from "@/lib/import-export"
+import { getI18n } from "@/lib/i18n/server"
 
-export const metadata = {
-  title: "Import / Export — QuizMe",
+export async function generateMetadata() {
+  const { dict } = await getI18n()
+  return { title: dict.importForm.metaTitle }
 }
 
 export default async function ImportExportPage() {
@@ -16,6 +18,7 @@ export default async function ImportExportPage() {
 
   if (!user) redirect("/login")
 
+  const { dict } = await getI18n()
   const [{ data: folders }, { data: cards }, { data: profile }] = await Promise.all([
     supabase
       .from("folders")
@@ -45,10 +48,9 @@ export default async function ImportExportPage() {
   return (
     <div className="max-w-3xl mx-auto space-y-8">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Import / Export</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{dict.importForm.title}</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Bring your Anki decks or CSV files into QuizMe — and take your data
-          with you whenever you want.
+          {dict.importForm.subtitle}
         </p>
       </div>
       <ImportForm

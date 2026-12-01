@@ -9,6 +9,7 @@ import { toast } from "sonner"
 import { formatRelativeDate } from "@/lib/utils"
 import { getBoxColor as getBoxColorUtil, getBoxLabel as getBoxLabelUtil } from "@/lib/leitner"
 import { cn } from "@/lib/utils"
+import { useI18n } from "@/components/i18n/locale-provider"
 
 interface ArchivedCardListProps {
   initialCards: Card[]
@@ -17,6 +18,7 @@ interface ArchivedCardListProps {
 export function ArchivedCardList({ initialCards }: ArchivedCardListProps) {
   const [cards, setCards] = useState<Card[]>(initialCards)
   const supabase = createClient()
+  const { dict, locale } = useI18n()
 
   const refresh = useCallback(async () => {
     const { data } = await supabase
@@ -33,21 +35,21 @@ export function ArchivedCardList({ initialCards }: ArchivedCardListProps) {
       .update({ archived_at: null, updated_at: new Date().toISOString() })
       .eq("id", card.id)
     if (error) {
-      toast.error("Failed to restore card")
+      toast.error(dict.knowledge.failedRestore)
       return
     }
-    toast.success("Card restored to your deck")
+    toast.success(dict.knowledge.cardRestored)
     refresh()
   }
 
   async function handleDelete(card: Card) {
-    if (!confirm("Delete this card permanently? This cannot be undone.")) return
+    if (!confirm(dict.knowledge.confirmDeleteCard)) return
     const { error } = await supabase.from("cards").delete().eq("id", card.id)
     if (error) {
-      toast.error("Failed to delete card")
+      toast.error(dict.knowledge.failedDelete)
       return
     }
-    toast.success("Card deleted")
+    toast.success(dict.knowledge.cardDeleted)
     refresh()
   }
 
@@ -56,12 +58,10 @@ export function ArchivedCardList({ initialCards }: ArchivedCardListProps) {
       <div className="mb-6">
         <h2 className="text-xl font-semibold flex items-center gap-2">
           <Archive className="h-5 w-5 text-amber-500" />
-          Archived Cards
+          {dict.knowledge.archivedTitle}
         </h2>
         <p className="text-sm text-muted-foreground mt-1">
-          {cards.length === 0
-            ? "No archived cards."
-            : `${cards.length} archived ${cards.length === 1 ? "card" : "cards"} — restore to add back to your deck, or delete permanently.`}
+          {{cards.length === 0 ? dict.knowledge.archivedEmpty : dict.knowledge.archivedCount.replace("{n}", String(cards.length))}}
         </p>
       </div>
 
@@ -70,7 +70,7 @@ export function ArchivedCardList({ initialCards }: ArchivedCardListProps) {
           <div className="w-16 h-16 bg-amber-50 rounded-full flex items-center justify-center mb-4">
             <Archive className="h-8 w-8 text-amber-400" />
           </div>
-          <p className="text-muted-foreground text-sm">Nothing here yet.</p>
+          <p className="text-muted-foreground text-sm">{dict.knowledge.nothingHere}</p>
         </div>
       ) : (
         <div className="flex flex-col gap-3">
@@ -89,10 +89,10 @@ export function ArchivedCardList({ initialCards }: ArchivedCardListProps) {
                   >
                     {card.leitner_box}
                   </span>
-                  <span className="text-xs text-muted-foreground">{getBoxLabelUtil(card.leitner_box)}</span>
+                  <span className="text-xs text-muted-foreground">{getBoxLabelUtil(card.leitner_box, locale)}</span>
                   {card.archived_at && (
                     <span className="text-xs text-muted-foreground ml-auto shrink-0">
-                      Archived {formatRelativeDate(card.archived_at)}
+                      {{dict.knowledge.archivedAgo}}{formatRelativeDate(card.archived_at, locale)}
                     </span>
                   )}
                 </div>
@@ -107,7 +107,7 @@ export function ArchivedCardList({ initialCards }: ArchivedCardListProps) {
                   onClick={() => handleRestore(card)}
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  Restore
+                  {dict.knowledge.restore}
                 </Button>
                 <Button
                   size="sm"
@@ -116,7 +116,7 @@ export function ArchivedCardList({ initialCards }: ArchivedCardListProps) {
                   onClick={() => handleDelete(card)}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                  Delete
+                  {dict.knowledge.deleteLabel}
                 </Button>
               </div>
             </div>

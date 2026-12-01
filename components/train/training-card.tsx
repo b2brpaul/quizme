@@ -1,6 +1,7 @@
 import { Card } from "@/types"
 import { getBoxLabel } from "@/lib/leitner"
 import { cn } from "@/lib/utils"
+import { useI18n } from "@/components/i18n/locale-provider"
 
 interface TrainingCardProps {
   card: Card
@@ -9,11 +10,12 @@ interface TrainingCardProps {
 }
 
 export function TrainingCard({ card, cardIndex, totalCards }: TrainingCardProps) {
+  const { dict, locale } = useI18n()
   return (
     <div className="w-full max-w-2xl mx-auto">
       {/* Card number */}
       <p className="text-sm text-muted-foreground text-center mb-4">
-        Card {cardIndex + 1} of {totalCards}
+        {dict.train.cardLabel} {cardIndex + 1} {dict.train.of} {totalCards}
       </p>
 
       {/* Flashcard */}
@@ -28,7 +30,7 @@ export function TrainingCard({ card, cardIndex, totalCards }: TrainingCardProps)
             )}
           >
             <span className="w-2 h-2 rounded-full bg-current opacity-60" />
-            {getBoxLabel(card.leitner_box)}
+            {getBoxLabel(card.leitner_box, locale)}
           </span>
         </div>
 
@@ -37,7 +39,7 @@ export function TrainingCard({ card, cardIndex, totalCards }: TrainingCardProps)
         </h2>
 
         <p className="mt-4 text-sm text-muted-foreground">
-          Type your answer below
+          {dict.train.typeAnswerBelow}
         </p>
       </div>
     </div>

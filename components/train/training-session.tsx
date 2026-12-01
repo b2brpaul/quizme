@@ -13,6 +13,7 @@ import { AnswerInput } from "./answer-input"
 import { AnswerResult } from "./answer-result"
 import { SessionStats } from "./session-stats"
 import { EmptyState } from "./empty-state"
+import { useI18n } from "@/components/i18n/locale-provider"
 
 type SessionState = "answering" | "reviewing" | "finished"
 
@@ -35,13 +36,14 @@ export function TrainingSession({ initialCards }: TrainingSessionProps) {
   const [sessionIncorrect, setSessionIncorrect] = useState(0)
 
   const supabase = createClient()
+  const { dict } = useI18n()
   const currentCard = cards[currentIndex]
 
   function quickEvaluate(expected: string, user: string): EvaluationResult | null {
     const normalize = (s: string) =>
       s.toLowerCase().trim().replace(/[^\w\s]/g, "").replace(/\s+/g, " ")
     if (normalize(expected) === normalize(user)) {
-      return { is_correct: true, explanation: "Nailed it! Perfect match." }
+      return { is_correct: true, explanation: dict.train.quickMatch }
     }
     return null
   }
@@ -130,7 +132,7 @@ export function TrainingSession({ initialCards }: TrainingSessionProps) {
       : getNextBoxOnIncorrect(prev)
     setPreviousBox(prev)
     setNewBox(next)
-    setResult({ is_correct: isCorrect, explanation: "Self-evaluated" })
+    setResult({ is_correct: isCorrect, explanation: dict.train.selfEvaluated })
 
     await saveReview(isCorrect, null, prev, next)
     setSelfEvaluateMode(false)
@@ -156,7 +158,7 @@ export function TrainingSession({ initialCards }: TrainingSessionProps) {
 
     if (error) {
       console.error("record_review failed:", error)
-      toast.error("Couldn't save this review. Your card progress may not be updated — check your connection and review this card again later.")
+      toast.error(dict.train.saveError)
     }
 
     if (isCorrect) {
@@ -185,19 +187,18 @@ export function TrainingSession({ initialCards }: TrainingSessionProps) {
         <div className="w-20 h-20 bg-indigo-100 rounded-full flex items-center justify-center mb-6 text-4xl">
           🎯
         </div>
-        <h2 className="text-2xl font-bold mb-3">Session complete!</h2>
+        <h2 className="text-2xl font-bold mb-3">{dict.train.sessionComplete}</h2>
         <p className="text-muted-foreground mb-6">
-          You reviewed {cards.length} {cards.length === 1 ? "card" : "cards"}{" "}
-          today.
+          {dict.train.reviewed} {cards.length} {cards.length === 1 ? dict.train.cardSingular : dict.train.cardPlural} {dict.train.today}
         </p>
         <div className="flex gap-6 mb-8">
           <div className="text-center">
             <p className="text-3xl font-bold text-green-600">{sessionCorrect}</p>
-            <p className="text-sm text-muted-foreground">Correct</p>
+            <p className="text-sm text-muted-foreground">{dict.train.correct}</p>
           </div>
           <div className="text-center">
             <p className="text-3xl font-bold text-red-500">{sessionIncorrect}</p>
-            <p className="text-sm text-muted-foreground">Incorrect</p>
+            <p className="text-sm text-muted-foreground">{dict.train.incorrect}</p>
           </div>
           <div className="text-center">
             <p className="text-3xl font-bold text-indigo-600">
@@ -206,7 +207,7 @@ export function TrainingSession({ initialCards }: TrainingSessionProps) {
                 : 0}
               %
             </p>
-            <p className="text-sm text-muted-foreground">Accuracy</p>
+            <p className="text-sm text-muted-foreground">{dict.train.accuracy}</p>
           </div>
         </div>
         <EmptyState hasCards={true} />
