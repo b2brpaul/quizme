@@ -507,6 +507,19 @@ export const fr = {
     androidBody: "Menu du navigateur (⋮), puis « Installer l'application ».",
     gotIt: "Compris",
   },
+
+  notifications: {
+    enable: "Activer les rappels",
+    disable: "Désactiver les rappels",
+    enabled: "ON",
+    enabledToast: "Rappels activés : tu recevras une notification quand tu as des cartes à réviser.",
+    disabledToast: "Rappels désactivés.",
+    denied: "Notifications bloquées : autorise-les dans les réglages du navigateur.",
+    error: "Impossible d'activer les rappels, réessaie.",
+    pushTitle: "QuizMe",
+    pushBody: "{n} cartes à réviser ce soir — garde ton rythme 🔥",
+    pushBodyOne: "1 carte à réviser ce soir — garde ton rythme 🔥",
+  },
 }
 
 export type Dictionary = typeof fr
@@ -999,6 +1012,19 @@ export const en: Dictionary = {
     androidTitle: "Add QuizMe to your home screen",
     androidBody: "Open the browser menu (⋮), then 'Install app'.",
     gotIt: "Got it",
+  },
+
+  notifications: {
+    enable: "Enable reminders",
+    disable: "Disable reminders",
+    enabled: "ON",
+    enabledToast: "Reminders on: you'll get a notification when you have cards to review.",
+    disabledToast: "Reminders disabled.",
+    denied: "Notifications blocked: allow them in your browser settings.",
+    error: "Could not enable reminders, try again.",
+    pushTitle: "QuizMe",
+    pushBody: "{n} cards to review tonight — keep your streak 🔥",
+    pushBodyOne: "1 card to review tonight — keep your streak 🔥",
   },
 }
 
