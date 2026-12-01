@@ -29,8 +29,15 @@ export function NotificationToggle() {
   const [subscribed, setSubscribed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [checked, setChecked] = useState(false)
+  const [iosNeedsInstall, setIosNeedsInstall] = useState(false)
 
   useEffect(() => {
+    const standalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      (navigator as unknown as { standalone?: boolean }).standalone === true
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
+    setIosNeedsInstall(isIOS && !standalone)
+
     const ok =
       typeof window !== "undefined" &&
       "serviceWorker" in navigator &&
@@ -115,10 +122,22 @@ export function NotificationToggle() {
     }
   }
 
+  function handleClick() {
+    if (subscribed) {
+      disable()
+      return
+    }
+    if (!supported) {
+      toast.info(iosNeedsInstall ? N.installFirst : N.unsupported)
+      return
+    }
+    enable()
+  }
+
   return (
     <DropdownMenuItem
-      disabled={!checked || !supported || busy}
-      onClick={subscribed ? disable : enable}
+      disabled={!checked || busy}
+      onClick={handleClick}
       onSelect={(e) => e.preventDefault()}
     >
       {busy ? (
