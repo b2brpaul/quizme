@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 import { useI18n } from "@/components/i18n/locale-provider"
 import { BookOpen, Dumbbell, Wand2, FileUp, BarChart3, Archive, Shield } from "lucide-react"
 
-export function NavTabs({ isAdmin = false }: { isAdmin?: boolean }) {
+export function NavTabs({ isAdmin = false, className = "" }: { isAdmin?: boolean; className?: string }) {
   const { dict } = useI18n()
 
   const tabs = [
@@ -54,7 +54,7 @@ export function NavTabs({ isAdmin = false }: { isAdmin?: boolean }) {
   const pathname = usePathname()
 
   return (
-    <nav className="flex items-center gap-1">
+    <nav className={cn("flex items-center gap-1", className)}>
       {tabs.map((tab) => {
         const isActive = pathname.startsWith(tab.href)
         const Icon = tab.icon
@@ -63,7 +63,7 @@ export function NavTabs({ isAdmin = false }: { isAdmin?: boolean }) {
             key={tab.href}
             href={tab.href}
             className={cn(
-              "flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
+              "flex items-center gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg text-sm font-medium transition-colors shrink-0 whitespace-nowrap",
               isActive
                 ? "bg-indigo-600 text-white shadow-sm"
                 : "text-muted-foreground hover:text-foreground hover:bg-accent"
