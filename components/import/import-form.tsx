@@ -21,6 +21,10 @@ import {
   parseImportText,
 } from "@/lib/import-export"
 
+interface ImportableCard extends ParsedCard {
+  keep: boolean
+}
+
 const FREE_CARD_LIMIT = 100
 const INSERT_CHUNK = 100
 const PREVIEW_LIMIT = 100
@@ -36,7 +40,7 @@ export function ImportForm({
 }) {
   const [rawText, setRawText] = useState("")
   const [fileName, setFileName] = useState<string | null>(null)
-  const [cards, setCards] = useState<ParsedCard[] | null>(null)
+  const [cards, setCards] = useState<ImportableCard[] | null>(null)
   const [format, setFormat] = useState<string>("")
   const [folderId, setFolderId] = useState<string | null>(null)
   const [importing, setImporting] = useState(false)
@@ -46,6 +50,7 @@ export function ImportForm({
 
   const capacity =
     plan === "free" ? Math.max(0, FREE_CARD_LIMIT - currentCardCount) : null
+  const keptCount = cards ? cards.filter((c) => c.keep).length : 0
 
   async function handleFile(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
@@ -96,7 +101,7 @@ export function ImportForm({
       )
     }
 
-    setCards(list)
+    setCards(list.map((c) => ({ ...c, keep: true })))
     setFormat(result.format)
     if (result.skipped > 0) {
       toast.info(result.skipped + " empty or invalid lines were skipped.")
@@ -105,7 +110,8 @@ export function ImportForm({
 
   async function handleImport() {
     if (!cards || cards.length === 0 || importing) return
-    const valid = cards.filter((c) => c.question.trim() && c.answer.trim())
+    const valid = cards
+      .filter((c) => c.keep && c.question.trim() && c.answer.trim())
     if (valid.length === 0) {
       toast.error("Every card needs a question and an answer.")
       return
@@ -165,8 +171,14 @@ export function ImportForm({
     )
   }
 
-  function removeCard(index: number) {
-    setCards((prev) => (prev ? prev.filter((_, i) => i !== index) : prev))
+  function toggleKeep(index: number) {
+    setCards((prev) =>
+      prev ? prev.map((c, i) => (i === index ? { ...c, keep: !c.keep } : c)) : prev
+    )
+  }
+
+  function discardUnchecked() {
+    setCards((prev) => (prev ? prev.filter((c) => c.keep) : prev))
   }
 
   return (
@@ -257,20 +269,36 @@ export function ImportForm({
 
       {cards && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-semibold">
-              {cards.length} card{cards.length === 1 ? "" : "s"} ready ({format})
+              {keptCount} of {cards.length} card{cards.length === 1 ? "" : "s"} kept ({format})
             </h2>
-            <Button onClick={handleImport} disabled={importing || cards.length === 0} className="gap-2">
-              {importing ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Importing…
-                </>
-              ) : (
-                "Import " + cards.length + " cards"
+            <div className="flex items-center gap-2">
+              {cards.some((c) => !c.keep) && (
+                <Button
+                  variant="outline"
+                  onClick={discardUnchecked}
+                  className="gap-2 text-red-600 hover:text-red-700"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  Delete unchecked ({cards.filter((c) => !c.keep).length})
+                </Button>
               )}
-            </Button>
+              <Button
+                onClick={handleImport}
+                disabled={importing || keptCount === 0}
+                className="gap-2"
+              >
+                {importing ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Importing…
+                  </>
+                ) : (
+                  "Import " + keptCount + " card" + (keptCount === 1 ? "" : "s")
+                )}
+              </Button>
+            </div>
           </div>
 
           {cards.length > PREVIEW_LIMIT && (
@@ -282,19 +310,24 @@ export function ImportForm({
           {cards.slice(0, PREVIEW_LIMIT).map((card, i) => (
             <div
               key={i}
-              className="rounded-xl border border-border bg-card p-4 space-y-3"
+              className={
+                "rounded-xl border bg-card p-4 space-y-3 transition-opacity " +
+                (card.keep ? "border-border" : "border-red-200 opacity-50")
+              }
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                   Card {i + 1}
                 </span>
-                <button
-                  onClick={() => removeCard(i)}
-                  className="text-muted-foreground hover:text-red-600 transition-colors"
-                  aria-label="Remove card"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                <label className="flex items-center gap-2 text-xs font-medium cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={card.keep}
+                    onChange={() => toggleKeep(i)}
+                    className="h-4 w-4 accent-indigo-600"
+                  />
+                  Keep
+                </label>
               </div>
               <div className="grid gap-3">
                 <div className="space-y-1">
