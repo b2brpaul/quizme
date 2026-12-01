@@ -57,6 +57,11 @@ function unescapeAnki(text: string): string {
   return text.replace(/\\n/g, "\n").replace(/\\\\/g, "\\")
 }
 
+// Excel and other Windows tools prepend a UTF-8 BOM to CSV files
+function stripBom(text: string): string {
+  return text.replace(/^\uFEFF/, "")
+}
+
 // Splits one delimited line, honouring quoted fields ("..." with "" escapes)
 function splitLine(line: string, separator: string): string[] {
   const fields: string[] = []
@@ -103,7 +108,7 @@ function looksLikeHeader(cells: string[]): boolean {
 // (#separator:tab / #separator:Comma, #html:true), escaped newlines,
 // HTML content and embedded media references.
 export function parseAnkiExport(raw: string): ParseResult {
-  const lines = raw.split(/\r?\n/)
+  const lines = stripBom(raw).split(/\r?\n/)
   let separator = "\t"
   let isHtml = false
   let start = 0
@@ -161,22 +166,82 @@ export function parseAnkiExport(raw: string): ParseResult {
   return { cards, skipped, format: "anki" }
 }
 
+// Parses the whole text into records, honouring quoted fields — including
+// newlines INSIDE quoted fields (multi-line answers are common in CSV exports).
+function splitRecords(text: string, separator: string): string[][] {
+  const records: string[][] = []
+  let fields: string[] = []
+  let current = ""
+  let inQuotes = false
+  let i = 0
+
+  while (i < text.length) {
+    const char = text[i]
+    if (inQuotes) {
+      if (char === '"') {
+        if (text[i + 1] === '"') {
+          current += '"'
+          i += 2
+        } else {
+          inQuotes = false
+          i++
+        }
+      } else {
+        current += char
+        i++
+      }
+      continue
+    }
+    if (char === '"' && current === "") {
+      // A quote only opens a quoted field at the start of a field (RFC 4180)
+      inQuotes = true
+      i++
+      continue
+    }
+    if (char === separator) {
+      fields.push(current)
+      current = ""
+      i++
+      continue
+    }
+    if (char === "\r" || char === "\n") {
+      if (char === "\r" && text[i + 1] === "\n") i++
+      fields.push(current)
+      records.push(fields)
+      fields = []
+      current = ""
+      i++
+      continue
+    }
+    current += char
+    i++
+  }
+
+  if (current !== "" || fields.length > 0) {
+    fields.push(current)
+    records.push(fields)
+  }
+
+  return records
+}
+
 // Plain CSV or TSV (pasted or from a file). Expects at least two columns:
 // question, answer. Extra columns (tags, scheduling...) are ignored.
 export function parseDelimited(raw: string, separator: string): ParseResult {
-  const lines = raw.split(/\r?\n/).filter((line) => line.trim() !== "")
+  const records = splitRecords(stripBom(raw), separator).filter(
+    (record) => !(record.length === 1 && record[0].trim() === "")
+  )
   const cards: ParsedCard[] = []
   let skipped = 0
   let start = 0
 
-  if (lines.length > 0 && looksLikeHeader(splitLine(lines[0], separator))) {
+  if (records.length > 0 && looksLikeHeader(records[0])) {
     start = 1
   }
 
-  for (let i = start; i < lines.length; i++) {
-    const cells = splitLine(lines[i], separator)
-    const question = (cells[0] ?? "").trim()
-    const answer = (cells[1] ?? "").trim()
+  for (let i = start; i < records.length; i++) {
+    const question = (records[i][0] ?? "").trim()
+    const answer = (records[i][1] ?? "").trim()
     if (!question || !answer) {
       skipped++
       continue
@@ -194,16 +259,17 @@ export function parseDelimited(raw: string, separator: string): ParseResult {
 
 // Entry point: detects the format and parses.
 export function parseImportText(raw: string, fileName?: string): ParseResult {
-  if (raw.startsWith("#separator:") || /^#html:/im.test(raw)) {
-    return parseAnkiExport(raw)
+  const text = stripBom(raw)
+  if (text.startsWith("#separator:") || /^#html:/im.test(text)) {
+    return parseAnkiExport(text)
   }
   const name = (fileName ?? "").toLowerCase()
   if (name.endsWith(".csv")) {
-    return parseDelimited(raw, ",")
+    return parseDelimited(text, ",")
   }
-  const firstLine = raw.split(/\r?\n/).find((line) => line.trim() !== "") ?? ""
+  const firstLine = text.split(/\r?\n/).find((line) => line.trim() !== "") ?? ""
   const separator = firstLine.includes("\t") ? "\t" : ","
-  return parseDelimited(raw, separator)
+  return parseDelimited(text, separator)
 }
 
 // ---------- Export ----------

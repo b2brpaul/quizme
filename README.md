@@ -49,6 +49,7 @@ Apply the files in `supabase/migrations/` in order in the Supabase SQL editor:
 npm install
 cp .env.local.example .env.local  # fill in your keys
 npm run dev
+npm test                            # import/export parser suite (zero deps, Node 22+)
 ```
 
 ## Security notes
