@@ -128,7 +128,7 @@ export function NotificationToggle() {
       return
     }
     if (!supported) {
-      toast.info(iosNeedsInstall ? N.installFirst : N.unsupported)
+      toast.info(iosNeedsInstall ? N.installFirst : N.unsupported, { duration: 6000 })
       return
     }
     enable()
@@ -137,8 +137,10 @@ export function NotificationToggle() {
   return (
     <DropdownMenuItem
       disabled={!checked || busy}
-      onClick={handleClick}
-      onSelect={(e) => e.preventDefault()}
+      onSelect={(e) => {
+        e.preventDefault()
+        handleClick()
+      }}
     >
       {busy ? (
         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
