@@ -3,9 +3,10 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
-import { BookOpen, Dumbbell, Wand2, FileUp, BarChart3, Archive } from "lucide-react"
+import { BookOpen, Dumbbell, Wand2, FileUp, BarChart3, Archive, Shield } from "lucide-react"
 
-const tabs = [
+export function NavTabs({ isAdmin = false }: { isAdmin?: boolean }) {
+  const tabs = [
   {
     label: "Knowledge",
     href: "/dashboard/knowledge",
@@ -36,9 +37,17 @@ const tabs = [
     href: "/dashboard/archive",
     icon: Archive,
   },
+  ...(isAdmin
+    ? [
+        {
+          label: "Admin",
+          href: "/dashboard/admin",
+          icon: Shield,
+        },
+      ]
+    : []),
 ]
 
-export function NavTabs() {
   const pathname = usePathname()
 
   return (
