@@ -11,19 +11,23 @@ export default async function TrainPage() {
 
   if (!user) return null
 
-  // Get total card count
-  const { count: totalCards } = await supabase
-    .from("cards")
-    .select("*", { count: "exact", head: true })
-    .eq("user_id", user.id)
+  // Both queries in parallel (one server round-trip instead of two)
+  const [countRes, dueRes] = await Promise.all([
+    supabase
+      .from("cards")
+      .select("*", { count: "exact", head: true })
+      .eq("user_id", user.id),
+    // Get cards due for review, filter archived client-side (works before migration)
+    supabase
+      .from("cards")
+      .select("*")
+      .eq("user_id", user.id)
+      .lte("next_review_at", new Date().toISOString())
+      .order("next_review_at", { ascending: true }),
+  ])
 
-  // Get cards due for review, filter archived client-side (works before migration)
-  const { data: dueCardsRaw } = await supabase
-    .from("cards")
-    .select("*")
-    .eq("user_id", user.id)
-    .lte("next_review_at", new Date().toISOString())
-    .order("next_review_at", { ascending: true })
+  const totalCards = countRes.count
+  const dueCardsRaw = dueRes.data
 
   const dueCards = (dueCardsRaw ?? []).filter((c: Record<string, unknown>) => !c.archived_at)
 
