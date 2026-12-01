@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation"
+import type { Card } from "@/types"
 import { createClient } from "@/lib/supabase/server"
 import { getI18n } from "@/lib/i18n/server"
 
@@ -86,7 +87,7 @@ export default async function StatsPage() {
   const maxBox = Math.max(1, ...boxDist)
 
   // --- Per-folder accuracy (30 days) ---
-  const cardById = new Map(cards.map((c) => [c.id, c]))
+  const cardById = new Map<string, Card>(cards.map((c) => [c.id, c] as [string, Card]))
   const folderStats = folders
     .map((f) => {
       const revs = recent.filter(
