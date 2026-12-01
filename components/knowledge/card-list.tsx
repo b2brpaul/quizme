@@ -201,7 +201,7 @@ export function CardList({ initialCards, initialFolders, dueCount = 0 }: CardLis
               {currentFolder ? currentFolder.name : dict.knowledge.allCards}
             </h2>
             <p className="text-sm text-muted-foreground">
-              {sorted.length} {{sorted.length === 1 ? dict.knowledge.cardSingular : dict.knowledge.cardPlural}}
+              {sorted.length} {sorted.length === 1 ? dict.knowledge.cardSingular : dict.knowledge.cardPlural}
             </p>
           </div>
           <Button
