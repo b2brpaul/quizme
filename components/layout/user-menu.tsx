@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { LogOut, User } from "lucide-react"
 import { useI18n } from "@/components/i18n/locale-provider"
+import { NotificationToggle } from "@/components/pwa/notification-toggle"
 import { Profile } from "@/types"
 
 interface UserMenuProps {
@@ -66,6 +67,8 @@ export function UserMenu({ profile }: UserMenuProps) {
           <User className="mr-2 h-4 w-4" />
           <span>{dict.menu.profile}</span>
         </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <NotificationToggle />
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onClick={handleSignOut}
