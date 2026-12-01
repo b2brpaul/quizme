@@ -16,6 +16,7 @@ import {
 import { toast } from "sonner"
 import { Folder } from "@/types"
 import { Wand2, Loader2, Trash2 } from "lucide-react"
+import { useI18n } from "@/components/i18n/locale-provider"
 
 interface GeneratedCard {
   question: string
@@ -33,6 +34,7 @@ export function GenerateForm({ folders }: { folders: Folder[] }) {
   const [remaining, setRemaining] = useState<number | null>(null)
   const router = useRouter()
   const supabase = createClient()
+  const { dict } = useI18n()
 
   async function handleGenerate() {
     if (sourceText.trim().length < 100 || loading) return
@@ -48,23 +50,23 @@ export function GenerateForm({ folders }: { folders: Folder[] }) {
       const data = await response.json()
 
       if (response.status === 429) {
-        toast.error(data.message ?? "Generation limit reached.")
+        toast.error(dict.generate.apiLimit)
         return
       }
       if (response.status === 503) {
-        toast.error("AI generation is unavailable right now. Try again later.")
+        toast.error(dict.generate.apiUnavailable)
         return
       }
       if (!response.ok) {
-        toast.error(data.message ?? "Generation failed. Try again.")
+        toast.error(dict.generate.apiFailed)
         return
       }
 
       setCards((data.cards as { question: string; answer: string }[]).map((c) => ({ ...c, keep: true })))
       setRemaining(data.generations_remaining_month ?? null)
-      toast.success(`${(data.cards as GeneratedCard[]).length} cards generated — review and edit them below.`)
+      toast.success(dict.generate.generatedToast.replace("{n}", String((data.cards as GeneratedCard[]).length)))
     } catch {
-      toast.error("Generation failed. Check your connection and try again.")
+      toast.error(dict.generate.apiFailed)
     } finally {
       setLoading(false)
     }
@@ -75,7 +77,7 @@ export function GenerateForm({ folders }: { folders: Folder[] }) {
     const valid = cards
       .filter((c) => c.keep && c.question.trim() && c.answer.trim())
     if (valid.length === 0) {
-      toast.error("Every card needs at least a question and an answer.")
+      toast.error(dict.generate.needBoth)
       return
     }
 
@@ -98,15 +100,15 @@ export function GenerateForm({ folders }: { folders: Folder[] }) {
       )
       if (error) throw error
 
-      toast.success(`${valid.length} cards added to your deck.`)
+      toast.success(dict.generate.savedToast.replace("{n}", String(valid.length)))
       router.push("/dashboard/knowledge")
       router.refresh()
     } catch (err) {
       const message = err instanceof Error ? err.message : ""
       if (message.includes("free_card_limit_reached")) {
-        toast.error("Free plan is limited to 100 cards. Delete or archive some cards first.")
+        toast.error(dict.generate.freeLimitReached)
       } else {
-        toast.error("Could not save the cards. Try again.")
+        toast.error(dict.generate.saveFailed)
       }
     } finally {
       setSaving(false)
@@ -137,24 +139,22 @@ export function GenerateForm({ folders }: { folders: Folder[] }) {
       {/* Source text */}
       <div className="rounded-xl border border-border bg-card p-5 space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="source">Your notes / study text *</Label>
+          <Label htmlFor="source">{dict.generate.sourceLabel}</Label>
           <Textarea
             id="source"
             value={sourceText}
             onChange={(e) => setSourceText(e.target.value)}
-            placeholder="Paste your course notes, a chapter summary, definitions, a transcript…"
+            placeholder={dict.generate.sourcePlaceholder}
             rows={10}
           />
           <p className="text-xs text-muted-foreground">
-            {charCount < 100
-              ? `${100 - charCount} more characters to start generating`
-              : `${charCount} characters (max 12 000)`}
+            {charCount < 100 ? dict.generate.moreChars.replace("{n}", String(100 - charCount)) : dict.generate.charCount.replace("{n}", String(charCount))}
           </p>
         </div>
 
         <div className="flex flex-col sm:flex-row gap-4">
           <div className="space-y-2 w-full sm:w-40">
-            <Label>Cards to generate</Label>
+            <Label>{dict.generate.cardsLabel}</Label>
             <Select value={String(count)} onValueChange={(v) => setCount(Number(v))}>
               <SelectTrigger>
                 <SelectValue />
@@ -162,7 +162,7 @@ export function GenerateForm({ folders }: { folders: Folder[] }) {
               <SelectContent>
                 {[5, 10, 15, 20].map((n) => (
                   <SelectItem key={n} value={String(n)}>
-                    {n} cards
+                    {dict.generate.nCards.replace("{n}", String(n))}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -170,16 +170,16 @@ export function GenerateForm({ folders }: { folders: Folder[] }) {
           </div>
 
           <div className="space-y-2 flex-1">
-            <Label>Destination folder</Label>
+            <Label>{dict.generate.folderLabel}</Label>
             <Select
               value={folderId ?? "none"}
               onValueChange={(v) => setFolderId(v === "none" ? null : v)}
             >
               <SelectTrigger>
-                <SelectValue placeholder="No folder" />
+                <SelectValue placeholder={dict.generate.noFolder} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">No folder</SelectItem>
+                <SelectItem value="none">{dict.generate.noFolder}</SelectItem>
                 {folders.map((folder) => (
                   <SelectItem key={folder.id} value={folder.id}>
                     {folder.name}
@@ -198,17 +198,17 @@ export function GenerateForm({ folders }: { folders: Folder[] }) {
         >
           {loading ? (
             <>
-              <Loader2 className="h-4 w-4 animate-spin" />Generating…
+              <Loader2 className="h-4 w-4 animate-spin" />{dict.generate.generating}
             </>
           ) : (
             <>
-              <Wand2 className="h-4 w-4" />Generate flashcards
+              <Wand2 className="h-4 w-4" />{dict.generate.generateBtn}
             </>
           )}
         </Button>
         {remaining !== null && (
           <p className="text-xs text-muted-foreground">
-            {remaining} generation{remaining === 1 ? "" : "s"} left this month.
+            {dict.generate.remainingMonth.replace("{n}", String(remaining))}
           </p>
         )}
       </div>
@@ -218,7 +218,7 @@ export function GenerateForm({ folders }: { folders: Folder[] }) {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-semibold">
-              {keptCount} of {cards.length} card{cards.length === 1 ? "" : "s"} kept
+              {dict.generate.kept.replace("{kept}", String(keptCount)).replace("{total}", String(cards.length))}
             </h2>
             <div className="flex items-center gap-2">
               {cards.some((c) => !c.keep) && (
@@ -228,7 +228,7 @@ export function GenerateForm({ folders }: { folders: Folder[] }) {
                   className="gap-2 text-red-600 hover:text-red-700"
                 >
                   <Trash2 className="h-4 w-4" />
-                  Delete unchecked ({cards.filter((c) => !c.keep).length})
+                  {dict.generate.deleteUnchecked.replace("{n}", String(cards.filter((c) => !c.keep).length))}
                 </Button>
               )}
               <Button
@@ -238,10 +238,10 @@ export function GenerateForm({ folders }: { folders: Folder[] }) {
               >
                 {saving ? (
                   <>
-                    <Loader2 className="h-4 w-4 animate-spin" />Saving…
+                    <Loader2 className="h-4 w-4 animate-spin" />{dict.generate.saving}
                   </>
                 ) : (
-                  "Add " + keptCount + " card" + (keptCount === 1 ? "" : "s") + " to my deck"
+                  dict.generate.addToDeck.replace("{n}", String(keptCount))
                 )}
               </Button>
             </div>
@@ -257,7 +257,7 @@ export function GenerateForm({ folders }: { folders: Folder[] }) {
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                  Card {i + 1}
+                  {dict.generate.cardN.replace("{n}", String(i + 1))}
                 </span>
                 <label className="flex items-center gap-2 text-xs font-medium cursor-pointer select-none">
                   <input
@@ -266,12 +266,12 @@ export function GenerateForm({ folders }: { folders: Folder[] }) {
                     onChange={() => toggleKeep(i)}
                     className="h-4 w-4 accent-indigo-600"
                   />
-                  Keep
+                  {dict.generate.keep}
                 </label>
               </div>
               <div className="grid gap-3">
                 <div className="space-y-1">
-                  <Label className="text-xs">Question</Label>
+                  <Label className="text-xs">{dict.generate.question}</Label>
                   <Textarea
                     value={card.question}
                     onChange={(e) => updateCard(i, "question", e.target.value)}
@@ -279,7 +279,7 @@ export function GenerateForm({ folders }: { folders: Folder[] }) {
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs">Answer</Label>
+                  <Label className="text-xs">{dict.generate.answer}</Label>
                   <Textarea
                     value={card.answer}
                     onChange={(e) => updateCard(i, "answer", e.target.value)}

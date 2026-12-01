@@ -1,12 +1,14 @@
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { PartyPopper, Plus } from "lucide-react"
+import { useI18n } from "@/components/i18n/locale-provider"
 
 interface EmptyStateProps {
   hasCards: boolean
 }
 
 export function EmptyState({ hasCards }: EmptyStateProps) {
+  const { dict } = useI18n()
   if (!hasCards) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center max-w-md mx-auto">
@@ -14,16 +16,15 @@ export function EmptyState({ hasCards }: EmptyStateProps) {
           <Plus className="h-10 w-10 text-indigo-500" />
         </div>
         <h2 className="text-2xl font-bold text-slate-800 mb-3">
-          No cards yet
+          {dict.train.noCardsTitle}
         </h2>
         <p className="text-muted-foreground mb-8">
-          You haven&apos;t created any flashcards yet. Head to the Knowledge tab to
-          create your first card.
+          {dict.train.noCardsBody}
         </p>
         <Button asChild size="lg" className="gap-2">
           <Link href="/dashboard/knowledge">
             <Plus className="h-5 w-5" />
-            Create your first card
+            {dict.train.createFirstCta}
           </Link>
         </Button>
       </div>
@@ -36,17 +37,16 @@ export function EmptyState({ hasCards }: EmptyStateProps) {
         <PartyPopper className="h-10 w-10 text-green-500" />
       </div>
       <h2 className="text-2xl font-bold text-slate-800 mb-3">
-        All caught up! 🎉
+        {dict.train.caughtUpTitle}
       </h2>
       <p className="text-muted-foreground mb-8">
-        You&apos;ve reviewed all your cards for today. Great work! Come back tomorrow
-        for your next session, or add more cards to study.
+        {dict.train.caughtUpBody}
       </p>
       <div className="flex gap-3">
         <Button asChild variant="outline" className="gap-2">
           <Link href="/dashboard/knowledge">
             <Plus className="h-4 w-4" />
-            Add more cards
+            {dict.train.addMoreCta}
           </Link>
         </Button>
       </div>

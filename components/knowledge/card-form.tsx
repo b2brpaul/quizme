@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/select"
 import { toast } from "sonner"
 import { Card, Folder } from "@/types"
+import { useI18n } from "@/components/i18n/locale-provider"
 
 interface CardFormProps {
   open: boolean
@@ -44,6 +45,7 @@ export function CardForm({
   const [folderId, setFolderId] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const supabase = createClient()
+  const { dict } = useI18n()
 
   useEffect(() => {
     if (open) {
@@ -70,7 +72,7 @@ export function CardForm({
           })
           .eq("id", card.id)
         if (error) throw error
-        toast.success("Card updated")
+        toast.success(dict.knowledge.cardUpdated)
       } else {
         const {
           data: { user },
@@ -86,16 +88,16 @@ export function CardForm({
           next_review_at: new Date().toISOString(),
         })
         if (error) throw error
-        toast.success("Card created")
+        toast.success(dict.knowledge.cardCreated)
       }
       onSuccess()
       onOpenChange(false)
     } catch (err) {
       const message = err instanceof Error ? err.message : ""
       if (message.includes("free_card_limit_reached")) {
-        toast.error("Free plan is limited to 100 cards. Delete or archive some cards to create more.")
+        toast.error(dict.knowledge.freeLimitReached)
       } else {
-        toast.error("Something went wrong. Please try again.")
+        toast.error(dict.knowledge.somethingWrong)
       }
     } finally {
       setLoading(false)
@@ -106,43 +108,43 @@ export function CardForm({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex flex-col max-h-[90dvh] sm:max-w-lg gap-0 p-0">
         <DialogHeader className="px-6 pt-6 pb-4 shrink-0">
-          <DialogTitle>{card ? "Edit Card" : "New Card"}</DialogTitle>
+          <DialogTitle>{card ? dict.knowledge.editCardTitle : dict.knowledge.newCardTitle}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
           <div className="flex-1 overflow-y-auto px-6 space-y-4 pb-2">
             <div className="space-y-2">
-              <Label htmlFor="question">Question *</Label>
+              <Label htmlFor="question">{dict.knowledge.questionLabel}</Label>
               <Textarea
                 id="question"
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
-                placeholder="What is the capital of France?"
+                placeholder={dict.knowledge.questionPlaceholder}
                 rows={3}
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="answer">Answer *</Label>
+              <Label htmlFor="answer">{dict.knowledge.answerLabel}</Label>
               <Textarea
                 id="answer"
                 value={answer}
                 onChange={(e) => setAnswer(e.target.value)}
-                placeholder="Paris"
+                placeholder={dict.knowledge.answerPlaceholder}
                 rows={3}
               />
             </div>
 
             <div className="space-y-2">
-              <Label>Folder</Label>
+              <Label>{dict.knowledge.folderLabel}</Label>
               <Select
                 value={folderId ?? "none"}
                 onValueChange={(v) => setFolderId(v === "none" ? null : v)}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="No folder" />
+                  <SelectValue placeholder={dict.knowledge.noFolder} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">No folder</SelectItem>
+                  <SelectItem value="none">{dict.knowledge.noFolder}</SelectItem>
                   {folders.map((folder) => (
                     <SelectItem key={folder.id} value={folder.id}>
                       {folder.name}
@@ -156,15 +158,15 @@ export function CardForm({
             {(question || answer) && (
               <div className="rounded-lg border border-border bg-muted/30 p-3">
                 <p className="text-xs font-medium text-muted-foreground mb-2">
-                  Preview
+                  {dict.knowledge.preview}
                 </p>
                 <div className="grid grid-cols-2 gap-2 text-sm">
                   <div className="bg-background rounded-md p-2 border border-border">
-                    <p className="text-xs text-muted-foreground mb-1">Question</p>
+                    <p className="text-xs text-muted-foreground mb-1">{dict.knowledge.question}</p>
                     <p className="line-clamp-2">{question || "—"}</p>
                   </div>
                   <div className="bg-indigo-50 rounded-md p-2 border border-indigo-200">
-                    <p className="text-xs text-indigo-500 mb-1">Answer</p>
+                    <p className="text-xs text-indigo-500 mb-1">{dict.knowledge.answer}</p>
                     <p className="line-clamp-2 text-indigo-900">
                       {answer || "—"}
                     </p>
@@ -180,13 +182,13 @@ export function CardForm({
               variant="outline"
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              {dict.knowledge.cancel}
             </Button>
             <Button
               type="submit"
               disabled={loading || !question.trim() || !answer.trim()}
             >
-              {loading ? "Saving..." : card ? "Save changes" : "Create card"}
+              {loading ? dict.knowledge.saving : card ? dict.knowledge.saveChanges : dict.knowledge.create}
             </Button>
           </DialogFooter>
         </form>

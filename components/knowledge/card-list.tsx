@@ -19,6 +19,7 @@ import { WelcomeTour } from "@/components/onboarding/welcome-tour"
 import Link from "next/link"
 import { Plus, Search, LayoutGrid, List, SortAsc, ChevronDown, FolderOpen, Dumbbell, Sparkles } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { useI18n } from "@/components/i18n/locale-provider"
 
 type SortOption = "created_desc" | "created_asc" | "alpha" | "box" | "next_review"
 
@@ -39,6 +40,7 @@ export function CardList({ initialCards, initialFolders, dueCount = 0 }: CardLis
   const [editingCard, setEditingCard] = useState<Card | null>(null)
   const [showSidebar, setShowSidebar] = useState(false)
   const supabase = createClient()
+  const { dict } = useI18n()
 
   const refreshCards = useCallback(async () => {
     const { data } = await supabase
@@ -96,10 +98,9 @@ export function CardList({ initialCards, initialFolders, dueCount = 0 }: CardLis
 
       {/* Home page header */}
       <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Your Knowledge Base</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{dict.knowledge.title}</h1>
         <p className="text-sm text-muted-foreground max-w-xl">
-          Every card you create is an investment in your long-term memory. The Leitner system
-          makes sure you review each one at exactly the right moment — so nothing slips through.
+          {dict.knowledge.subtitle}
         </p>
       </div>
 
@@ -122,10 +123,10 @@ export function CardList({ initialCards, initialFolders, dueCount = 0 }: CardLis
           </div>
           <div className="min-w-0">
             <p className={cn("font-semibold text-sm", dueCount > 0 ? "text-indigo-900" : "text-foreground")}>
-              {dueCount > 0 ? `${dueCount} card${dueCount === 1 ? "" : "s"} due for review` : "No cards due"}
+              {dueCount > 0 ? (dueCount === 1 ? dict.knowledge.dueSingular : dict.knowledge.duePlural).replace("{n}", String(dueCount)) : dict.knowledge.noDue}
             </p>
             <p className={cn("text-xs", dueCount > 0 ? "text-indigo-600" : "text-muted-foreground")}>
-              {dueCount > 0 ? "Tap to start training" : "All caught up — come back later"}
+              {dueCount > 0 ? dict.knowledge.tapToTrain : dict.knowledge.allCaughtUpBanner}
             </p>
           </div>
         </Link>
@@ -138,8 +139,8 @@ export function CardList({ initialCards, initialFolders, dueCount = 0 }: CardLis
             <Sparkles className="h-5 w-5" />
           </div>
           <div className="min-w-0">
-            <p className="font-semibold text-sm">Create a new card</p>
-            <p className="text-xs text-muted-foreground">Add something new to learn</p>
+            <p className="font-semibold text-sm">{dict.knowledge.createCard}</p>
+            <p className="text-xs text-muted-foreground">{dict.knowledge.createCardSub}</p>
           </div>
         </button>
       </div>
@@ -154,8 +155,8 @@ export function CardList({ initialCards, initialFolders, dueCount = 0 }: CardLis
           <FolderOpen className="h-4 w-4 text-muted-foreground shrink-0" />
           <span className="flex-1 text-left truncate">
             {selectedFolderId
-              ? (folders.find((f) => f.id === selectedFolderId)?.name ?? "Folder")
-              : `All Cards (${cards.length})`}
+              ? (folders.find((f) => f.id === selectedFolderId)?.name ?? dict.knowledge.folderFallback)
+              : `${dict.knowledge.allCards} (${cards.length})`}
           </span>
           <ChevronDown
             className={cn(
@@ -197,10 +198,10 @@ export function CardList({ initialCards, initialFolders, dueCount = 0 }: CardLis
         <div className="flex items-center justify-between mb-4">
           <div>
             <h2 className="text-xl font-semibold">
-              {currentFolder ? currentFolder.name : "All Cards"}
+              {currentFolder ? currentFolder.name : dict.knowledge.allCards}
             </h2>
             <p className="text-sm text-muted-foreground">
-              {sorted.length} {sorted.length === 1 ? "card" : "cards"}
+              {sorted.length} {{sorted.length === 1 ? dict.knowledge.cardSingular : dict.knowledge.cardPlural}}
             </p>
           </div>
           <Button
@@ -211,8 +212,8 @@ export function CardList({ initialCards, initialFolders, dueCount = 0 }: CardLis
             className="gap-2"
           >
             <Plus className="h-4 w-4" />
-            <span className="hidden sm:inline">New Card</span>
-            <span className="sm:hidden">New</span>
+            <span className="hidden sm:inline">{dict.knowledge.newCard}</span>
+            <span className="sm:hidden">{dict.knowledge.newCardShort}</span>
           </Button>
         </div>
 
@@ -223,7 +224,7 @@ export function CardList({ initialCards, initialFolders, dueCount = 0 }: CardLis
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search cards..."
+              placeholder={dict.knowledge.searchPlaceholder}
               className="pl-9"
             />
           </div>
@@ -235,11 +236,11 @@ export function CardList({ initialCards, initialFolders, dueCount = 0 }: CardLis
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="created_desc">Newest first</SelectItem>
-                <SelectItem value="created_asc">Oldest first</SelectItem>
-                <SelectItem value="alpha">A → Z</SelectItem>
-                <SelectItem value="box">Highest box</SelectItem>
-                <SelectItem value="next_review">Next review</SelectItem>
+                <SelectItem value="created_desc">{dict.knowledge.sortNewest}</SelectItem>
+                <SelectItem value="created_asc">{dict.knowledge.sortOldest}</SelectItem>
+                <SelectItem value="alpha">{dict.knowledge.sortAlpha}</SelectItem>
+                <SelectItem value="box">{dict.knowledge.sortBox}</SelectItem>
+                <SelectItem value="next_review">{dict.knowledge.sortNextReview}</SelectItem>
               </SelectContent>
             </Select>
 
@@ -277,12 +278,10 @@ export function CardList({ initialCards, initialFolders, dueCount = 0 }: CardLis
               <Plus className="h-8 w-8 text-slate-400" />
             </div>
             <h3 className="text-lg font-semibold text-slate-700 mb-2">
-              {search ? "No cards found" : "No cards yet"}
+              {search ? dict.knowledge.noCardsFound : dict.knowledge.noCardsYet}
             </h3>
             <p className="text-muted-foreground text-sm mb-6">
-              {search
-                ? "Try a different search term."
-                : "Create your first flashcard to start learning."}
+              {search ? dict.knowledge.tryDifferentSearch : dict.knowledge.createFirstBody}
             </p>
             {!search && (
               <Button
@@ -293,7 +292,7 @@ export function CardList({ initialCards, initialFolders, dueCount = 0 }: CardLis
                 className="gap-2"
               >
                 <Plus className="h-4 w-4" />
-                Create first card
+                {dict.knowledge.createFirstBtn}
               </Button>
             )}
           </div>

@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog"
 import { toast } from "sonner"
 import { Folder } from "@/types"
+import { useI18n } from "@/components/i18n/locale-provider"
 
 interface FolderFormProps {
   open: boolean
@@ -31,6 +32,7 @@ export function FolderForm({
   const [name, setName] = useState(folder?.name ?? "")
   const [loading, setLoading] = useState(false)
   const supabase = createClient()
+  const { dict } = useI18n()
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -44,7 +46,7 @@ export function FolderForm({
           .update({ name: name.trim(), updated_at: new Date().toISOString() })
           .eq("id", folder.id)
         if (error) throw error
-        toast.success("Folder updated")
+        toast.success(dict.knowledge.folderUpdated)
       } else {
         const {
           data: { user },
@@ -56,13 +58,13 @@ export function FolderForm({
           user_id: user.id,
         })
         if (error) throw error
-        toast.success("Folder created")
+        toast.success(dict.knowledge.folderCreated)
       }
       onSuccess()
       onOpenChange(false)
       setName("")
     } catch {
-      toast.error("Something went wrong. Please try again.")
+      toast.error(dict.knowledge.somethingWrong)
     } finally {
       setLoading(false)
     }
@@ -72,16 +74,16 @@ export function FolderForm({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{folder ? "Edit Folder" : "New Folder"}</DialogTitle>
+          <DialogTitle>{folder ? dict.knowledge.editFolderTitle : dict.knowledge.newFolderTitle}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="folder-name">Folder name</Label>
+            <Label htmlFor="folder-name">{dict.knowledge.folderNameLabel}</Label>
             <Input
               id="folder-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Spanish Vocabulary"
+              placeholder={dict.knowledge.folderNamePlaceholder}
               autoFocus
             />
           </div>
@@ -91,10 +93,10 @@ export function FolderForm({
               variant="outline"
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              {dict.knowledge.cancel}
             </Button>
             <Button type="submit" disabled={loading || !name.trim()}>
-              {loading ? "Saving..." : folder ? "Save changes" : "Create"}
+              {loading ? dict.knowledge.saving : folder ? dict.knowledge.saveChanges : dict.knowledge.create}
             </Button>
           </DialogFooter>
         </form>

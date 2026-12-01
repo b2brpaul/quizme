@@ -72,7 +72,12 @@ export function getBoxColor(box: number): string {
 /**
  * Returns a human-readable label for a box number.
  */
-export function getBoxLabel(box: number): string {
+export function getBoxLabel(box: number, locale: 'fr' | 'en' = 'en'): string {
+  if (locale === 'fr') {
+    if (box === 0) return 'Nouvelle'
+    if (box === MAX_BOX) return 'Ma\u00eetris\u00e9e'.normalize()
+    return `Bo\u00eete ${box}`.normalize()
+  }
   if (box === 0) return 'New'
   if (box === MAX_BOX) return 'Mastered'
   return `Box ${box}`
@@ -81,8 +86,13 @@ export function getBoxLabel(box: number): string {
 /**
  * Returns the interval description for a box.
  */
-export function getBoxInterval(box: number): string {
+export function getBoxInterval(box: number, locale: 'fr' | 'en' = 'en'): string {
   const days = LEITNER_INTERVALS[box] ?? 0
+  if (locale === 'fr') {
+    if (days === 0) return '\u00e0 r\u00e9viser maintenant'.normalize()
+    if (days === 1) return '1 jour'
+    return `${days} jours`
+  }
   if (days === 0) return 'review now'
   if (days === 1) return '1 day'
   return `${days} days`
