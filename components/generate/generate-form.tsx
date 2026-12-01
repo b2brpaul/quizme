@@ -20,6 +20,7 @@ import { Wand2, Loader2, Trash2 } from "lucide-react"
 interface GeneratedCard {
   question: string
   answer: string
+  keep: boolean
 }
 
 export function GenerateForm({ folders }: { folders: Folder[] }) {
@@ -59,7 +60,7 @@ export function GenerateForm({ folders }: { folders: Folder[] }) {
         return
       }
 
-      setCards(data.cards as GeneratedCard[])
+      setCards((data.cards as { question: string; answer: string }[]).map((c) => ({ ...c, keep: true })))
       setRemaining(data.generations_remaining_month ?? null)
       toast.success(`${(data.cards as GeneratedCard[]).length} cards generated — review and edit them below.`)
     } catch {
@@ -71,7 +72,8 @@ export function GenerateForm({ folders }: { folders: Folder[] }) {
 
   async function handleSave() {
     if (!cards || cards.length === 0 || saving) return
-    const valid = cards.filter((c) => c.question.trim() && c.answer.trim())
+    const valid = cards
+      .filter((c) => c.keep && c.question.trim() && c.answer.trim())
     if (valid.length === 0) {
       toast.error("Every card needs at least a question and an answer.")
       return
@@ -117,11 +119,18 @@ export function GenerateForm({ folders }: { folders: Folder[] }) {
     )
   }
 
-  function removeCard(index: number) {
-    setCards((prev) => (prev ? prev.filter((_, i) => i !== index) : prev))
+  function toggleKeep(index: number) {
+    setCards((prev) =>
+      prev ? prev.map((c, i) => (i === index ? { ...c, keep: !c.keep } : c)) : prev
+    )
+  }
+
+  function discardUnchecked() {
+    setCards((prev) => (prev ? prev.filter((c) => c.keep) : prev))
   }
 
   const charCount = sourceText.trim().length
+  const keptCount = cards ? cards.filter((c) => c.keep).length : 0
 
   return (
     <div className="space-y-6">
@@ -207,37 +216,58 @@ export function GenerateForm({ folders }: { folders: Folder[] }) {
       {/* Generated cards (editable) */}
       {cards && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-semibold">
-              {cards.length} card{cards.length === 1 ? "" : "s"} to review
+              {keptCount} of {cards.length} card{cards.length === 1 ? "" : "s"} kept
             </h2>
-            <Button onClick={handleSave} disabled={saving} className="gap-2">
-              {saving ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />Saving…
-                </>
-              ) : (
-                "Add to my deck"
+            <div className="flex items-center gap-2">
+              {cards.some((c) => !c.keep) && (
+                <Button
+                  variant="outline"
+                  onClick={discardUnchecked}
+                  className="gap-2 text-red-600 hover:text-red-700"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  Delete unchecked ({cards.filter((c) => !c.keep).length})
+                </Button>
               )}
-            </Button>
+              <Button
+                onClick={handleSave}
+                disabled={saving || keptCount === 0}
+                className="gap-2"
+              >
+                {saving ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />Saving…
+                  </>
+                ) : (
+                  "Add " + keptCount + " card" + (keptCount === 1 ? "" : "s") + " to my deck"
+                )}
+              </Button>
+            </div>
           </div>
 
           {cards.map((card, i) => (
             <div
               key={i}
-              className="rounded-xl border border-border bg-card p-4 space-y-3"
+              className={
+                "rounded-xl border bg-card p-4 space-y-3 transition-opacity " +
+                (card.keep ? "border-border" : "border-red-200 opacity-50")
+              }
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                   Card {i + 1}
                 </span>
-                <button
-                  onClick={() => removeCard(i)}
-                  className="text-muted-foreground hover:text-red-600 transition-colors"
-                  aria-label="Remove card"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                <label className="flex items-center gap-2 text-xs font-medium cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={card.keep}
+                    onChange={() => toggleKeep(i)}
+                    className="h-4 w-4 accent-indigo-600"
+                  />
+                  Keep
+                </label>
               </div>
               <div className="grid gap-3">
                 <div className="space-y-1">
