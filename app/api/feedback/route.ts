@@ -6,8 +6,8 @@ import { createClient } from "@/lib/supabase/server"
 // Anti-spam: max 5 submissions per user per rolling 24h.
 
 const bodySchema = z.object({
-  rating: z.coerce.number().int().min(1).max(5),
-  text: z.string().trim().max(2000).optional().default(""),
+  text: z.string().trim().min(1).max(2000),
+  rating: z.coerce.number().int().min(1).max(5).optional().nullable(),
 })
 
 export async function POST(request: NextRequest) {
@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
   const parsed = bodySchema.safeParse(body)
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "invalid_body", message: "rating must be 1-5; text max 2000 chars." },
+      { error: "invalid_body", message: "text (1-2000 chars) required; optional rating 1-5." },
       { status: 400 }
     )
   }
@@ -49,8 +49,8 @@ export async function POST(request: NextRequest) {
 
   const { error } = await supabase.from("feedback").insert({
     user_id: user.id,
-    rating: parsed.data.rating,
-    text: parsed.data.text || null,
+    rating: parsed.data.rating ?? null,
+    text: parsed.data.text,
   })
 
   if (error) {

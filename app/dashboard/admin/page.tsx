@@ -20,7 +20,7 @@ interface AdminFeedback {
   id: string
   email: string | null
   first_name: string | null
-  rating: number
+  rating: number | null
   text: string | null
   created_at: string
 }
@@ -208,10 +208,16 @@ export default async function AdminPage() {
                       {f.email ?? f.first_name ?? "—"}
                     </td>
                     <td className="py-2 whitespace-nowrap text-amber-500">
-                      {"★".repeat(f.rating)}
-                      <span className="text-muted-foreground">
-                        {"☆".repeat(5 - f.rating)}
-                      </span>
+                      {f.rating ? (
+                        <>
+                          {"★".repeat(f.rating)}
+                          <span className="text-muted-foreground">
+                            {"☆".repeat(5 - f.rating)}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
                     </td>
                     <td className="py-2">{f.text ?? "—"}</td>
                   </tr>
