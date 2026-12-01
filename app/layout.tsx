@@ -1,34 +1,42 @@
 import type { Metadata, Viewport } from "next"
 import "./globals.css"
 import { Toaster } from "sonner"
+import { LocaleProvider } from "@/components/i18n/locale-provider"
+import { getI18n } from "@/lib/i18n/server"
 
-export const metadata: Metadata = {
-  title: "QuizMe — Learn Smarter",
-  description:
-    "A spaced repetition learning tool based on the Leitner Box system. Remember everything.",
-  manifest: "/manifest.webmanifest",
-  icons: {
-    icon: [
-      { url: "/icon.svg", type: "image/svg+xml" },
-      { url: "/favicon.ico", sizes: "32x32" },
-    ],
-  },
+export async function generateMetadata(): Promise<Metadata> {
+  const { dict } = await getI18n()
+  return {
+    title: dict.meta.title,
+    description: dict.meta.description,
+    manifest: "/manifest.webmanifest",
+    icons: {
+      icon: [
+        { url: "/icon.svg", type: "image/svg+xml" },
+        { url: "/favicon.ico", sizes: "32x32" },
+      ],
+    },
+  }
 }
 
 export const viewport: Viewport = {
   themeColor: "#4f46e5",
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
+  const { locale, dict } = await getI18n()
+
   return (
-    <html lang="en">
+    <html lang={locale}>
       <body className="min-h-screen bg-background text-foreground antialiased">
-        {children}
-        <Toaster richColors position="top-right" />
+        <LocaleProvider locale={locale} dict={dict}>
+          {children}
+          <Toaster richColors position="top-right" />
+        </LocaleProvider>
       </body>
     </html>
   )

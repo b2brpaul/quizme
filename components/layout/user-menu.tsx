@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { LogOut, User } from "lucide-react"
+import { useI18n } from "@/components/i18n/locale-provider"
 import { Profile } from "@/types"
 
 interface UserMenuProps {
@@ -21,6 +22,7 @@ interface UserMenuProps {
 export function UserMenu({ profile }: UserMenuProps) {
   const router = useRouter()
   const supabase = createClient()
+  const { dict } = useI18n()
 
   async function handleSignOut() {
     await supabase.auth.signOut()
@@ -39,14 +41,14 @@ export function UserMenu({ profile }: UserMenuProps) {
           <Avatar className="h-8 w-8">
             <AvatarImage
               src={profile?.avatar_url ?? undefined}
-              alt={profile?.first_name ?? "User"}
+              alt={profile?.first_name ?? dict.menu.user}
             />
             <AvatarFallback className="bg-indigo-100 text-indigo-700 text-xs font-semibold">
               {initials}
             </AvatarFallback>
           </Avatar>
           <span className="text-sm font-medium hidden sm:block">
-            {profile?.first_name ?? "User"}
+            {profile?.first_name ?? dict.menu.user}
           </span>
         </button>
       </DropdownMenuTrigger>
@@ -62,7 +64,7 @@ export function UserMenu({ profile }: UserMenuProps) {
         <DropdownMenuSeparator />
         <DropdownMenuItem disabled className="opacity-50">
           <User className="mr-2 h-4 w-4" />
-          <span>Profile</span>
+          <span>{dict.menu.profile}</span>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
@@ -70,7 +72,7 @@ export function UserMenu({ profile }: UserMenuProps) {
           className="text-destructive focus:text-destructive"
         >
           <LogOut className="mr-2 h-4 w-4" />
-          <span>Sign out</span>
+          <span>{dict.menu.signOut}</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

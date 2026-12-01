@@ -1,9 +1,6 @@
 import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
-
-export const metadata = {
-  title: "Admin — QuizMe",
-}
+import { getI18n } from "@/lib/i18n/server"
 
 interface AdminUser {
   id: string
@@ -19,9 +16,9 @@ interface AdminUser {
   last_activity: string | null
 }
 
-function fmtDate(value: string | null): string {
+function fmtDate(value: string | null, locale: string): string {
   if (!value) return "—"
-  return new Date(value).toLocaleDateString("fr-FR", {
+  return new Date(value).toLocaleDateString(locale === "en" ? "en-GB" : "fr-FR", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -35,6 +32,9 @@ export default async function AdminPage() {
   } = await supabase.auth.getUser()
   if (!user) redirect("/login")
 
+  const { locale, dict } = await getI18n()
+  const A = dict.admin
+
   const { data, error } = await supabase.rpc("admin_get_overview")
   // Not an admin (or migration 005 not applied yet) → behave like a 404
   if (error || !data) redirect("/dashboard/knowledge")
@@ -47,7 +47,7 @@ export default async function AdminPage() {
     { signups: number; activated: number; cards: number; reviews: number }
   >()
   for (const u of users) {
-    const key = u.signup_channel ?? "direct"
+    const key = u.signup_channel ?? A.channels.direct
     const entry = channels.get(key) ?? {
       signups: 0,
       activated: 0,
@@ -72,20 +72,19 @@ export default async function AdminPage() {
   return (
     <div className="max-w-6xl mx-auto space-y-8">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Beta overview</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{A.title}</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Who signed up, from which channel, and what they do. Invite links:
-          quizme-peach.vercel.app/?via=forum-prepa
+          {A.subtitle}
         </p>
       </div>
 
       {/* Headline numbers */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {[
-          { label: "Users", value: totalUsers },
-          { label: "Activated (≥1 review)", value: activated },
-          { label: "Cards", value: totalCards },
-          { label: "Reviews", value: totalReviews },
+          { label: A.kpis.users, value: totalUsers },
+          { label: A.kpis.activated, value: activated },
+          { label: A.kpis.cards, value: totalCards },
+          { label: A.kpis.reviews, value: totalReviews },
         ].map((item) => (
           <div
             key={item.label}
@@ -99,18 +98,18 @@ export default async function AdminPage() {
 
       {/* Channels */}
       <div className="rounded-xl border border-border bg-card p-5">
-        <h2 className="text-lg font-semibold mb-3">Channels</h2>
+        <h2 className="text-lg font-semibold mb-3">{A.channelsTitle}</h2>
         {channelRows.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No signups yet.</p>
+          <p className="text-sm text-muted-foreground">{A.noSignups}</p>
         ) : (
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-muted-foreground border-b border-border">
-                <th className="py-2 font-medium">Channel</th>
-                <th className="py-2 font-medium">Signups</th>
-                <th className="py-2 font-medium">Activated</th>
-                <th className="py-2 font-medium">Cards</th>
-                <th className="py-2 font-medium">Reviews</th>
+                <th className="py-2 font-medium">{A.channels.channel}</th>
+                <th className="py-2 font-medium">{A.channels.signups}</th>
+                <th className="py-2 font-medium">{A.channels.activated}</th>
+                <th className="py-2 font-medium">{A.channels.cards}</th>
+                <th className="py-2 font-medium">{A.channels.reviews}</th>
               </tr>
             </thead>
             <tbody>
@@ -132,31 +131,31 @@ export default async function AdminPage() {
 
       {/* Users */}
       <div className="rounded-xl border border-border bg-card p-5 overflow-x-auto">
-        <h2 className="text-lg font-semibold mb-3">Users</h2>
+        <h2 className="text-lg font-semibold mb-3">{A.usersTitle}</h2>
         <table className="w-full text-sm min-w-[800px]">
           <thead>
             <tr className="text-left text-muted-foreground border-b border-border">
-              <th className="py-2 font-medium">Email</th>
-              <th className="py-2 font-medium">Channel</th>
-              <th className="py-2 font-medium">Signed up</th>
-              <th className="py-2 font-medium">Cards</th>
-              <th className="py-2 font-medium">Reviews</th>
-              <th className="py-2 font-medium">AI (e/g)</th>
-              <th className="py-2 font-medium">Last activity</th>
+              <th className="py-2 font-medium">{A.users.email}</th>
+              <th className="py-2 font-medium">{A.users.channel}</th>
+              <th className="py-2 font-medium">{A.users.signedUp}</th>
+              <th className="py-2 font-medium">{A.users.cards}</th>
+              <th className="py-2 font-medium">{A.users.reviews}</th>
+              <th className="py-2 font-medium">{A.users.ai}</th>
+              <th className="py-2 font-medium">{A.users.lastActivity}</th>
             </tr>
           </thead>
           <tbody>
             {users.map((u) => (
               <tr key={u.id} className="border-b border-border last:border-0">
                 <td className="py-2">{u.email ?? "—"}</td>
-                <td className="py-2">{u.signup_channel ?? "direct"}</td>
-                <td className="py-2">{fmtDate(u.created_at)}</td>
+                <td className="py-2">{u.signup_channel ?? A.users.direct}</td>
+                <td className="py-2">{fmtDate(u.created_at, locale)}</td>
                 <td className="py-2">{u.cards}</td>
                 <td className="py-2">{u.reviews}</td>
                 <td className="py-2">
                   {u.ai_evals}/{u.ai_generations}
                 </td>
-                <td className="py-2">{fmtDate(u.last_activity)}</td>
+                <td className="py-2">{fmtDate(u.last_activity, locale)}</td>
               </tr>
             ))}
           </tbody>

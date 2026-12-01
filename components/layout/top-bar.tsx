@@ -2,6 +2,8 @@ import Link from "next/link"
 import { createClient } from "@/lib/supabase/server"
 import { NavTabs } from "./nav-tabs"
 import { UserMenu } from "./user-menu"
+import { LocaleSwitcher } from "@/components/i18n/locale-switcher"
+import { getI18n } from "@/lib/i18n/server"
 import { Brain, BookOpen, Target } from "lucide-react"
 import { Profile, Stats } from "@/types"
 
@@ -40,6 +42,7 @@ export async function TopBar() {
     .single()
 
   const stats = await getStats(user.id)
+  const { dict } = await getI18n()
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -61,12 +64,17 @@ export async function TopBar() {
           {/* Navigation */}
           <NavTabs isAdmin={Boolean(profile?.is_admin)} />
 
-          {/* Right side: stats + user */}
+          {/* Right side: stats + locale + user */}
           <div className="flex items-center gap-3">
             <div className="hidden sm:flex items-center gap-2">
               <div className="flex items-center gap-1.5 bg-slate-100 rounded-full px-3 py-1.5 text-sm font-medium text-slate-700">
                 <BookOpen className="h-3.5 w-3.5 text-slate-500" />
-                <span>{stats.total_cards} cards</span>
+                <span>
+                  {stats.total_cards}{" "}
+                  {stats.total_cards === 1
+                    ? dict.topbar.cardSingular
+                    : dict.topbar.cardPlural}
+                </span>
               </div>
               <div
                 className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium ${
@@ -78,11 +86,13 @@ export async function TopBar() {
                 <Target className="h-3.5 w-3.5" />
                 <span>
                   {stats.due_today > 0
-                    ? `${stats.due_today} to review`
-                    : "All caught up!"}
+                    ? `${stats.due_today} ${dict.topbar.toReview}`
+                    : dict.topbar.allCaughtUp}
                 </span>
               </div>
             </div>
+
+            <LocaleSwitcher />
 
             <UserMenu profile={profile as Profile | null} />
           </div>
