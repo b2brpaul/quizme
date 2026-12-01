@@ -12,7 +12,7 @@ import { useI18n } from "@/components/i18n/locale-provider"
  * subscription server-side. Off: unsubscribes and deletes the row.
  */
 
-function urlB64ToUint8Array(base64String: string): Uint8Array {
+function urlB64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4)
   const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/")
   const raw = atob(base64)
@@ -43,7 +43,7 @@ export function NotificationToggle() {
     }
     setSupported(true)
     navigator.serviceWorker
-      .ready()
+      .ready
       .then((reg) => reg.pushManager.getSubscription())
       .then((sub) => {
         setSubscribed(Boolean(sub))
@@ -63,7 +63,7 @@ export function NotificationToggle() {
         return
       }
       const reg = await navigator.serviceWorker.register("/sw.js")
-      await navigator.serviceWorker.ready()
+      await navigator.serviceWorker.ready
       const existing = await reg.pushManager.getSubscription()
       const sub =
         existing ??
@@ -95,7 +95,7 @@ export function NotificationToggle() {
     if (busy) return
     setBusy(true)
     try {
-      const reg = await navigator.serviceWorker.ready()
+      const reg = await navigator.serviceWorker.ready
       const sub = await reg.pushManager.getSubscription()
       if (sub) {
         const endpoint = sub.endpoint
