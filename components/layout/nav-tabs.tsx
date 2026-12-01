@@ -3,50 +3,53 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
+import { useI18n } from "@/components/i18n/locale-provider"
 import { BookOpen, Dumbbell, Wand2, FileUp, BarChart3, Archive, Shield } from "lucide-react"
 
 export function NavTabs({ isAdmin = false }: { isAdmin?: boolean }) {
+  const { dict } = useI18n()
+
   const tabs = [
-  {
-    label: "Knowledge",
-    href: "/dashboard/knowledge",
-    icon: BookOpen,
-  },
-  {
-    label: "Train",
-    href: "/dashboard/train",
-    icon: Dumbbell,
-  },
-  {
-    label: "Generate",
-    href: "/dashboard/generate",
-    icon: Wand2,
-  },
-  {
-    label: "Import",
-    href: "/dashboard/import",
-    icon: FileUp,
-  },
-  {
-    label: "Stats",
-    href: "/dashboard/stats",
-    icon: BarChart3,
-  },
-  {
-    label: "Archive",
-    href: "/dashboard/archive",
-    icon: Archive,
-  },
-  ...(isAdmin
-    ? [
-        {
-          label: "Admin",
-          href: "/dashboard/admin",
-          icon: Shield,
-        },
-      ]
-    : []),
-]
+    {
+      label: dict.nav.knowledge,
+      href: "/dashboard/knowledge",
+      icon: BookOpen,
+    },
+    {
+      label: dict.nav.train,
+      href: "/dashboard/train",
+      icon: Dumbbell,
+    },
+    {
+      label: dict.nav.generate,
+      href: "/dashboard/generate",
+      icon: Wand2,
+    },
+    {
+      label: dict.nav.import,
+      href: "/dashboard/import",
+      icon: FileUp,
+    },
+    {
+      label: dict.nav.stats,
+      href: "/dashboard/stats",
+      icon: BarChart3,
+    },
+    {
+      label: dict.nav.archive,
+      href: "/dashboard/archive",
+      icon: Archive,
+    },
+    ...(isAdmin
+      ? [
+          {
+            label: dict.nav.admin,
+            href: "/dashboard/admin",
+            icon: Shield,
+          },
+        ]
+      : []),
+  ]
 
   const pathname = usePathname()
 

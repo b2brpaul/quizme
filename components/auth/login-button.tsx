@@ -3,10 +3,12 @@
 import { useState } from "react"
 import { createClient } from "@/lib/supabase/client"
 import { Button } from "@/components/ui/button"
+import { useI18n } from "@/components/i18n/locale-provider"
 import { Loader2 } from "lucide-react"
 
 export function LoginButton() {
   const [loading, setLoading] = useState(false)
+  const { dict } = useI18n()
 
   async function handleGoogleLogin() {
     setLoading(true)
@@ -49,7 +51,7 @@ export function LoginButton() {
           />
         </svg>
       )}
-      {loading ? "Signing in..." : "Sign in with Google"}
+      {loading ? dict.auth.signingIn : dict.auth.signIn}
     </Button>
   )
 }
