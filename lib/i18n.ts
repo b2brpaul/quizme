@@ -108,6 +108,14 @@ export const fr = {
       lastActivity: "Dernière activité",
       direct: "direct",
     },
+    feedback: {
+      title: "Feedback beta",
+      empty: "Aucun feedback pour l'instant.",
+      date: "Date",
+      user: "Utilisateur",
+      rating: "Note",
+      text: "Message",
+    },
   },
 
   landing: {
@@ -472,6 +480,33 @@ export const fr = {
     folderAccuracyTitle: "Précision par dossier (30 jours)",
     revShort: "rév.",
   },
+
+  feedback: {
+    button: "Ton avis",
+    title: "Ton avis façonne QuizMe",
+    subtitle: "Beta privée : chaque retour est lu et décide de la suite.",
+    ratingLabel: "Ta note globale",
+    textLabel: "Ton retour (optionnel)",
+    textPlaceholder: "Ce qui te plaît, ce qui casse, ce qui manque…",
+    bugHint: "Un bug ? Décris-le ici, on corrige pendant la beta.",
+    submit: "Envoyer",
+    sending: "Envoi…",
+    thanks: "Merci ! Ton retour est enregistré.",
+    error: "Impossible d'envoyer, réessaie dans un instant.",
+    pickRating: "Choisis d'abord une note",
+  },
+
+  pwa: {
+    installTitle: "Installe QuizMe sur ton téléphone",
+    installBody: "Révise tes cartes partout, comme une vraie app, même hors ligne.",
+    install: "Installer",
+    later: "Plus tard",
+    iosTitle: "Ajoute QuizMe à ton écran d'accueil",
+    iosBody: "Dans Safari : bouton Partager, puis « Sur l'écran d'accueil ».",
+    androidTitle: "Ajoute QuizMe à ton écran d'accueil",
+    androidBody: "Menu du navigateur (⋮), puis « Installer l'application ».",
+    gotIt: "Compris",
+  },
 }
 
 export type Dictionary = typeof fr
@@ -565,6 +600,14 @@ export const en: Dictionary = {
       ai: "AI (e/g)",
       lastActivity: "Last activity",
       direct: "direct",
+    },
+    feedback: {
+      title: "Beta feedback",
+      empty: "No feedback yet.",
+      date: "Date",
+      user: "User",
+      rating: "Rating",
+      text: "Message",
     },
   },
 
@@ -929,6 +972,33 @@ export const en: Dictionary = {
     boxesTitle: "Mastery distribution (Leitner boxes)",
     folderAccuracyTitle: "Accuracy by folder (30 days)",
     revShort: "rev.",
+  },
+
+  feedback: {
+    button: "Feedback",
+    title: "Your feedback shapes QuizMe",
+    subtitle: "Private beta: every piece of feedback is read and drives what comes next.",
+    ratingLabel: "Your overall rating",
+    textLabel: "Your feedback (optional)",
+    textPlaceholder: "What you like, what breaks, what's missing…",
+    bugHint: "Found a bug? Describe it here, we fix it during the beta.",
+    submit: "Send",
+    sending: "Sending…",
+    thanks: "Thanks! Your feedback has been saved.",
+    error: "Could not send, please try again in a moment.",
+    pickRating: "Pick a rating first",
+  },
+
+  pwa: {
+    installTitle: "Install QuizMe on your phone",
+    installBody: "Review your cards anywhere, like a real app, even offline.",
+    install: "Install",
+    later: "Later",
+    iosTitle: "Add QuizMe to your home screen",
+    iosBody: "In Safari: tap the Share button, then 'Add to Home Screen'.",
+    androidTitle: "Add QuizMe to your home screen",
+    androidBody: "Open the browser menu (⋮), then 'Install app'.",
+    gotIt: "Got it",
   },
 }
 

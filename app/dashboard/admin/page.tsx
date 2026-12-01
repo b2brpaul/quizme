@@ -16,6 +16,15 @@ interface AdminUser {
   last_activity: string | null
 }
 
+interface AdminFeedback {
+  id: string
+  email: string | null
+  first_name: string | null
+  rating: number
+  text: string | null
+  created_at: string
+}
+
 function fmtDate(value: string | null, locale: string): string {
   if (!value) return "—"
   return new Date(value).toLocaleDateString(locale === "en" ? "en-GB" : "fr-FR", {
@@ -38,6 +47,14 @@ export default async function AdminPage() {
   const { data, error } = await supabase.rpc("admin_get_overview")
   // Not an admin (or migration 005 not applied yet) → behave like a 404
   if (error || !data) redirect("/dashboard/knowledge")
+
+  // Beta feedback (migration 006): hide the section if not applied yet
+  const { data: fbData, error: feedbackError } = await supabase.rpc(
+    "admin_get_feedback"
+  )
+  const feedback = (
+    !feedbackError && Array.isArray(fbData) ? fbData : []
+  ) as AdminFeedback[]
 
   const users = (Array.isArray(data) ? data : []) as AdminUser[]
 
@@ -161,6 +178,49 @@ export default async function AdminPage() {
           </tbody>
         </table>
       </div>
+
+      {/* Beta feedback */}
+      {!feedbackError && (
+        <div className="rounded-xl border border-border bg-card p-5">
+          <h2 className="text-lg font-semibold mb-3">{A.feedback.title}</h2>
+          {feedback.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{A.feedback.empty}</p>
+          ) : (
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-muted-foreground border-b border-border">
+                  <th className="py-2 font-medium">{A.feedback.date}</th>
+                  <th className="py-2 font-medium">{A.feedback.user}</th>
+                  <th className="py-2 font-medium">{A.feedback.rating}</th>
+                  <th className="py-2 font-medium">{A.feedback.text}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {feedback.map((f) => (
+                  <tr
+                    key={f.id}
+                    className="border-b border-border last:border-0 align-top"
+                  >
+                    <td className="py-2 whitespace-nowrap">
+                      {fmtDate(f.created_at, locale)}
+                    </td>
+                    <td className="py-2 whitespace-nowrap">
+                      {f.email ?? f.first_name ?? "—"}
+                    </td>
+                    <td className="py-2 whitespace-nowrap text-amber-500">
+                      {"★".repeat(f.rating)}
+                      <span className="text-muted-foreground">
+                        {"☆".repeat(5 - f.rating)}
+                      </span>
+                    </td>
+                    <td className="py-2">{f.text ?? "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
     </div>
   )
 }
