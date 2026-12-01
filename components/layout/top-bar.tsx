@@ -59,7 +59,7 @@ export async function TopBar() {
           </Link>
 
           {/* Navigation */}
-          <NavTabs />
+          <NavTabs isAdmin={Boolean(profile?.is_admin)} />
 
           {/* Right side: stats + user */}
           <div className="flex items-center gap-3">

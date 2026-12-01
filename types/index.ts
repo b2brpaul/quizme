@@ -4,6 +4,9 @@ export interface Profile {
   email: string | null
   avatar_url: string | null
   created_at: string
+  plan?: string
+  signup_channel?: string | null
+  is_admin?: boolean
 }
 
 export interface Folder {

@@ -34,6 +34,14 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser()
 
+  // Capture the ?via= invite channel into a long-lived cookie so it survives
+  // the Google OAuth round-trip (channel attribution, migration 005)
+  const via = request.nextUrl.searchParams.get('via')
+  const viaCookie =
+    via && /^[a-z0-9-]{1,64}$/i.test(via)
+      ? { name: 'qm_via', value: via, maxAge: 60 * 60 * 24 * 30, path: '/', sameSite: 'lax' as const }
+      : null
+
   // Redirect unauthenticated users away from protected routes
   if (
     !user &&
@@ -44,7 +52,13 @@ export async function updateSession(request: NextRequest) {
   ) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
-    return NextResponse.redirect(url)
+    const redirectResponse = NextResponse.redirect(url)
+    if (viaCookie) redirectResponse.cookies.set(viaCookie)
+    return redirectResponse
+  }
+
+  if (viaCookie) {
+    supabaseResponse.cookies.set(viaCookie)
   }
 
   return supabaseResponse

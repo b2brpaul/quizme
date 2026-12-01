@@ -1,0 +1,167 @@
+import { redirect } from "next/navigation"
+import { createClient } from "@/lib/supabase/server"
+
+export const metadata = {
+  title: "Admin — QuizMe",
+}
+
+interface AdminUser {
+  id: string
+  email: string | null
+  first_name: string | null
+  created_at: string
+  signup_channel: string | null
+  plan: string
+  cards: number
+  reviews: number
+  ai_evals: number
+  ai_generations: number
+  last_activity: string | null
+}
+
+function fmtDate(value: string | null): string {
+  if (!value) return "—"
+  return new Date(value).toLocaleDateString("fr-FR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  })
+}
+
+export default async function AdminPage() {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) redirect("/login")
+
+  const { data, error } = await supabase.rpc("admin_get_overview")
+  // Not an admin (or migration 005 not applied yet) → behave like a 404
+  if (error || !data) redirect("/dashboard/knowledge")
+
+  const users = (Array.isArray(data) ? data : []) as AdminUser[]
+
+  // Channel summary
+  const channels = new Map<
+    string,
+    { signups: number; activated: number; cards: number; reviews: number }
+  >()
+  for (const u of users) {
+    const key = u.signup_channel ?? "direct"
+    const entry = channels.get(key) ?? {
+      signups: 0,
+      activated: 0,
+      cards: 0,
+      reviews: 0,
+    }
+    entry.signups++
+    if (u.reviews > 0) entry.activated++
+    entry.cards += u.cards
+    entry.reviews += u.reviews
+    channels.set(key, entry)
+  }
+  const channelRows = Array.from(channels.entries()).sort(
+    (a, b) => b[1].signups - a[1].signups
+  )
+
+  const totalUsers = users.length
+  const activated = users.filter((u) => u.reviews > 0).length
+  const totalCards = users.reduce((sum, u) => sum + u.cards, 0)
+  const totalReviews = users.reduce((sum, u) => sum + u.reviews, 0)
+
+  return (
+    <div className="max-w-6xl mx-auto space-y-8">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">Beta overview</h1>
+        <p className="text-sm text-muted-foreground mt-1">
+          Who signed up, from which channel, and what they do. Invite links:
+          quizme-peach.vercel.app/?via=forum-prepa
+        </p>
+      </div>
+
+      {/* Headline numbers */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        {[
+          { label: "Users", value: totalUsers },
+          { label: "Activated (≥1 review)", value: activated },
+          { label: "Cards", value: totalCards },
+          { label: "Reviews", value: totalReviews },
+        ].map((item) => (
+          <div
+            key={item.label}
+            className="rounded-xl border border-border bg-card p-4"
+          >
+            <div className="text-2xl font-bold">{item.value}</div>
+            <div className="text-xs text-muted-foreground mt-1">{item.label}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Channels */}
+      <div className="rounded-xl border border-border bg-card p-5">
+        <h2 className="text-lg font-semibold mb-3">Channels</h2>
+        {channelRows.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No signups yet.</p>
+        ) : (
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-muted-foreground border-b border-border">
+                <th className="py-2 font-medium">Channel</th>
+                <th className="py-2 font-medium">Signups</th>
+                <th className="py-2 font-medium">Activated</th>
+                <th className="py-2 font-medium">Cards</th>
+                <th className="py-2 font-medium">Reviews</th>
+              </tr>
+            </thead>
+            <tbody>
+              {channelRows.map(([name, stats]) => (
+                <tr key={name} className="border-b border-border last:border-0">
+                  <td className="py-2 font-medium">{name}</td>
+                  <td className="py-2">{stats.signups}</td>
+                  <td className="py-2">
+                    {stats.activated} ({Math.round((100 * stats.activated) / stats.signups)}%)
+                  </td>
+                  <td className="py-2">{stats.cards}</td>
+                  <td className="py-2">{stats.reviews}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      {/* Users */}
+      <div className="rounded-xl border border-border bg-card p-5 overflow-x-auto">
+        <h2 className="text-lg font-semibold mb-3">Users</h2>
+        <table className="w-full text-sm min-w-[800px]">
+          <thead>
+            <tr className="text-left text-muted-foreground border-b border-border">
+              <th className="py-2 font-medium">Email</th>
+              <th className="py-2 font-medium">Channel</th>
+              <th className="py-2 font-medium">Signed up</th>
+              <th className="py-2 font-medium">Cards</th>
+              <th className="py-2 font-medium">Reviews</th>
+              <th className="py-2 font-medium">AI (e/g)</th>
+              <th className="py-2 font-medium">Last activity</th>
+            </tr>
+          </thead>
+          <tbody>
+            {users.map((u) => (
+              <tr key={u.id} className="border-b border-border last:border-0">
+                <td className="py-2">{u.email ?? "—"}</td>
+                <td className="py-2">{u.signup_channel ?? "direct"}</td>
+                <td className="py-2">{fmtDate(u.created_at)}</td>
+                <td className="py-2">{u.cards}</td>
+                <td className="py-2">{u.reviews}</td>
+                <td className="py-2">
+                  {u.ai_evals}/{u.ai_generations}
+                </td>
+                <td className="py-2">{fmtDate(u.last_activity)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
