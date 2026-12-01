@@ -48,7 +48,7 @@ export async function TopBar() {
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex h-16 items-center justify-between gap-4">
+        <div className="flex h-14 sm:h-16 items-center justify-between gap-2 sm:gap-4">
           {/* Logo */}
           <Link
             href="/dashboard/knowledge"
@@ -63,10 +63,10 @@ export async function TopBar() {
           </Link>
 
           {/* Navigation */}
-          <NavTabs isAdmin={Boolean(profile?.is_admin)} />
+          <NavTabs isAdmin={Boolean(profile?.is_admin)} className="hidden md:flex" />
 
           {/* Right side: stats + locale + user */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <div className="hidden sm:flex items-center gap-2">
               <div className="flex items-center gap-1.5 bg-slate-100 rounded-full px-3 py-1.5 text-sm font-medium text-slate-700">
                 <BookOpen className="h-3.5 w-3.5 text-slate-500" />
@@ -99,6 +99,11 @@ export async function TopBar() {
 
             <UserMenu profile={profile as Profile | null} />
           </div>
+        </div>
+
+        {/* Mobile: nav as a fixed, horizontally scrollable strip under the top row */}
+        <div className="md:hidden -mx-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <NavTabs isAdmin={Boolean(profile?.is_admin)} />
         </div>
       </div>
     </header>
