@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server"
 import { NavTabs } from "./nav-tabs"
 import { UserMenu } from "./user-menu"
 import { LocaleSwitcher } from "@/components/i18n/locale-switcher"
+import { FeedbackWidget } from "@/components/feedback/feedback-widget"
 import { getI18n } from "@/lib/i18n/server"
 import { Brain, BookOpen, Target } from "lucide-react"
 import { Profile, Stats } from "@/types"
@@ -91,6 +92,8 @@ export async function TopBar() {
                 </span>
               </div>
             </div>
+
+            <FeedbackWidget />
 
             <LocaleSwitcher />
 

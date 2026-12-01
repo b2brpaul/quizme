@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 import { TopBar } from "@/components/layout/top-bar"
+import { InstallPrompt } from "@/components/pwa/install-prompt"
 
 export default async function DashboardLayout({
   children,
@@ -22,6 +23,7 @@ export default async function DashboardLayout({
       <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         {children}
       </main>
+      <InstallPrompt />
     </div>
   )
 }
