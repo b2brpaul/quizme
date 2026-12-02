@@ -54,7 +54,7 @@ export function NavTabs({ isAdmin = false, className = "" }: { isAdmin?: boolean
   const pathname = usePathname()
 
   return (
-    <nav className={cn("flex items-center gap-1", className)}>
+    <nav className={cn("flex items-center gap-1.5", className)}>
       {tabs.map((tab) => {
         const isActive = pathname.startsWith(tab.href)
         const Icon = tab.icon
@@ -63,14 +63,14 @@ export function NavTabs({ isAdmin = false, className = "" }: { isAdmin?: boolean
             key={tab.href}
             href={tab.href}
             className={cn(
-              "flex items-center gap-2 px-3 py-2.5 sm:py-2 rounded-lg text-sm font-medium transition-colors shrink-0 whitespace-nowrap",
+              "flex items-center gap-2 px-3.5 py-3 sm:px-3 sm:py-2 rounded-lg text-sm font-semibold transition-colors shrink-0 whitespace-nowrap",
               isActive
                 ? "bg-indigo-600 text-white shadow-sm"
                 : "text-muted-foreground hover:text-foreground hover:bg-accent"
             )}
           >
             <Icon className="h-5 w-5 sm:h-4 sm:w-4" />
-            <span className="hidden md:inline">{tab.label}</span>
+            <span>{tab.label}</span>
           </Link>
         )
       })}
