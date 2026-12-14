@@ -1,6 +1,11 @@
 "use client"
 
-import { useState } from "react"
+import { useMemo, useState } from "react"
+import Link from "next/link"
+import { Share2 } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { memorySnapshot, type MemoryCard } from "@/lib/memory"
+import { MemoryScore } from "@/components/memory/memory-score"
 import { toast } from "sonner"
 import { createClient } from "@/lib/supabase/client"
 import { Card, EvaluationResult } from "@/types"
@@ -12,16 +17,25 @@ import { TrainingCard } from "./training-card"
 import { AnswerInput } from "./answer-input"
 import { AnswerResult } from "./answer-result"
 import { SessionStats } from "./session-stats"
-import { EmptyState } from "./empty-state"
 import { useI18n } from "@/components/i18n/locale-provider"
 
 type SessionState = "answering" | "reviewing" | "finished"
 
 interface TrainingSessionProps {
   initialCards: Card[]
+  remainingDue: number
+  memoryCards: (MemoryCard & { id: string })[]
+  streakBefore: number
+  reviewedToday: boolean
 }
 
-export function TrainingSession({ initialCards }: TrainingSessionProps) {
+export function TrainingSession({
+  initialCards,
+  remainingDue,
+  memoryCards,
+  streakBefore,
+  reviewedToday,
+}: TrainingSessionProps) {
   const [cards] = useState<Card[]>(initialCards)
   const [currentIndex, setCurrentIndex] = useState(0)
   const [answer, setAnswer] = useState("")
@@ -34,10 +48,24 @@ export function TrainingSession({ initialCards }: TrainingSessionProps) {
   const [newBox, setNewBox] = useState(0)
   const [sessionCorrect, setSessionCorrect] = useState(0)
   const [sessionIncorrect, setSessionIncorrect] = useState(0)
+  // New box per reviewed card, to recompute the Score Mémoire after the Dose
+  const [reviewed, setReviewed] = useState<Record<string, number>>({})
 
   const supabase = createClient()
   const { dict } = useI18n()
   const currentCard = cards[currentIndex]
+
+  // Score Mémoire with this Dose's results applied (reviewed now, new box)
+  const memoryAfter = useMemo(() => {
+    const nowIso = new Date().toISOString()
+    return memorySnapshot(
+      memoryCards.map((c) =>
+        c.id in reviewed
+          ? { ...c, leitner_box: reviewed[c.id], last_reviewed_at: nowIso }
+          : c
+      )
+    )
+  }, [memoryCards, reviewed])
 
   function quickEvaluate(expected: string, user: string): EvaluationResult | null {
     const normalize = (s: string) =>
@@ -161,6 +189,8 @@ export function TrainingSession({ initialCards }: TrainingSessionProps) {
       toast.error(dict.train.saveError)
     }
 
+    setReviewed((r) => ({ ...r, [currentCard.id]: next }))
+
     if (isCorrect) {
       setSessionCorrect((c) => c + 1)
     } else {
@@ -182,16 +212,44 @@ export function TrainingSession({ initialCards }: TrainingSessionProps) {
   }
 
   if (state === "finished") {
+    const saved = sessionCorrect
+    const streak = reviewedToday ? streakBefore : streakBefore + 1
+    const savedText =
+      saved === 1
+        ? dict.train.doseSavedSingular
+        : dict.train.doseSavedPlural.replace("{n}", String(saved))
+    const streakText =
+      streak === 1
+        ? dict.train.streakSingular
+        : dict.train.streakPlural.replace("{n}", String(streak))
+
+    async function share() {
+      const text = dict.train.shareText
+        .replace("{n}", String(saved))
+        .replace("{s}", String(streak))
+      try {
+        if (navigator.share) {
+          await navigator.share({ text, url: window.location.origin })
+        } else {
+          await navigator.clipboard.writeText(`${text} ${window.location.origin}`)
+          toast.success(dict.train.shareCopied)
+        }
+      } catch {
+        // User closed the share sheet: nothing to do
+      }
+    }
+
     return (
-      <div className="flex flex-col items-center justify-center py-16 text-center max-w-md mx-auto">
-        <div className="w-20 h-20 bg-indigo-100 rounded-full flex items-center justify-center mb-6 text-4xl">
+      <div className="flex flex-col items-center py-10 text-center max-w-md mx-auto gap-6">
+        <div className="w-20 h-20 bg-indigo-100 rounded-full flex items-center justify-center text-4xl">
           🎯
         </div>
-        <h2 className="text-2xl font-bold mb-3">{dict.train.sessionComplete}</h2>
-        <p className="text-muted-foreground mb-6">
-          {dict.train.reviewed} {cards.length} {cards.length === 1 ? dict.train.cardSingular : dict.train.cardPlural} {dict.train.today}
-        </p>
-        <div className="flex gap-6 mb-8">
+        <div>
+          <h2 className="text-2xl font-bold mb-2">{dict.train.doseDoneTitle}</h2>
+          <p className="text-lg font-semibold text-indigo-700">{savedText}</p>
+          <p className="text-sm font-medium text-orange-600 mt-1">{streakText}</p>
+        </div>
+        <div className="flex gap-6">
           <div className="text-center">
             <p className="text-3xl font-bold text-green-600">{sessionCorrect}</p>
             <p className="text-sm text-muted-foreground">{dict.train.correct}</p>
@@ -202,21 +260,38 @@ export function TrainingSession({ initialCards }: TrainingSessionProps) {
           </div>
           <div className="text-center">
             <p className="text-3xl font-bold text-indigo-600">
-              {cards.length > 0
-                ? Math.round((sessionCorrect / cards.length) * 100)
-                : 0}
-              %
+              {cards.length > 0 ? Math.round((sessionCorrect / cards.length) * 100) : 0}%
             </p>
             <p className="text-sm text-muted-foreground">{dict.train.accuracy}</p>
           </div>
         </div>
-        <EmptyState hasCards={true} />
+        <MemoryScore snapshot={memoryAfter} labels={dict.memory} compact />
+        <div className="flex flex-col sm:flex-row gap-3 w-full">
+          <Button onClick={share} className="gap-2 flex-1" size="lg">
+            <Share2 className="h-4 w-4" />
+            {dict.train.share}
+          </Button>
+          {remainingDue > 0 ? (
+            <Button asChild variant="outline" size="lg" className="flex-1">
+              <a href="/dashboard/train">
+                {dict.train.anotherDose.replace("{n}", String(remainingDue))}
+              </a>
+            </Button>
+          ) : (
+            <Button asChild variant="outline" size="lg" className="flex-1">
+              <Link href="/dashboard/stats">{dict.train.seeMemory}</Link>
+            </Button>
+          )}
+        </div>
       </div>
     )
   }
 
   return (
     <div className="flex flex-col items-center gap-8 py-4">
+      <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600 -mb-4">
+        {dict.train.doseLabel}
+      </p>
       {/* Progress */}
       <SessionStats
         current={currentIndex + (state === "reviewing" ? 1 : 0)}

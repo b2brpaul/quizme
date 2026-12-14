@@ -2,6 +2,8 @@ import { redirect } from "next/navigation"
 import type { Card } from "@/types"
 import { createClient } from "@/lib/supabase/server"
 import { getI18n } from "@/lib/i18n/server"
+import { memorySnapshot, streakDays } from "@/lib/memory"
+import { MemoryScore } from "@/components/memory/memory-score"
 
 export async function generateMetadata() {
   const { dict } = await getI18n()
@@ -27,7 +29,7 @@ export default async function StatsPage() {
   const [cardsRes, historyRes, foldersRes] = await Promise.all([
     supabase
       .from("cards")
-      .select("id, folder_id, leitner_box, next_review_at")
+      .select("id, folder_id, leitner_box, next_review_at, last_reviewed_at")
       .eq("user_id", user.id)
       .is("archived_at", null),
     supabase
@@ -50,14 +52,10 @@ export default async function StatsPage() {
   const mastered = cards.filter((c) => c.leitner_box === 7).length
 
   // --- Streak (consecutive days with at least one review) ---
-  const reviewedDays = new Set(history.map((h) => dayKey(new Date(h.reviewed_at))))
-  let streak = 0
-  const cursor = new Date(now)
-  if (!reviewedDays.has(dayKey(cursor))) cursor.setDate(cursor.getDate() - 1)
-  while (reviewedDays.has(dayKey(cursor))) {
-    streak++
-    cursor.setDate(cursor.getDate() - 1)
-  }
+  const streak = streakDays(history.map((h) => h.reviewed_at), now)
+
+  // --- Score Mémoire (V2) ---
+  const memory = memorySnapshot(cards, now)
 
   // --- 30-day accuracy and volume ---
   const recent = history.filter((h) => new Date(h.reviewed_at) >= cutoff30)
@@ -122,6 +120,8 @@ export default async function StatsPage() {
           {dict.stats.subtitle}
         </p>
       </div>
+
+      <MemoryScore snapshot={memory} labels={dict.memory} />
 
       {/* Top metrics */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
