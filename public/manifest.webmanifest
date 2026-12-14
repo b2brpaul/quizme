@@ -1,7 +1,7 @@
 {
-  "name": "QuizMe — Learn Smarter",
-  "short_name": "QuizMe",
-  "description": "Spaced repetition flashcards with AI answer grading.",
+  "name": "Keepla — Par cœur, pour de bon",
+  "short_name": "Keepla",
+  "description": "Apprends par cœur ce qui compte, 5 minutes par jour : textes, discours, cours et examens.",
   "start_url": "/dashboard/knowledge",
   "display": "standalone",
   "background_color": "#ffffff",

@@ -1,6 +1,6 @@
 export const metadata = {
-  title: "Privacy Policy — QuizMe",
-  description: "Privacy policy for the QuizMe flashcard app.",
+  title: "Privacy Policy — Keepla",
+  description: "Privacy policy for the Keepla flashcard app.",
 }
 
 // Draft prepared on 2026-12-01 for the owner's review — set a real contact email before launch.
@@ -9,14 +9,14 @@ export default function PrivacyPage() {
   return (
     <div className="min-h-screen bg-white text-slate-900 antialiased">
       <div className="max-w-2xl mx-auto px-4 sm:px-6 py-12 space-y-8">
-        <a href="/" className="text-sm text-indigo-600 hover:underline">← Back to QuizMe</a>
+        <a href="/" className="text-sm text-indigo-600 hover:underline">← Back to Keepla</a>
         <h1 className="text-3xl font-extrabold tracking-tight">Privacy Policy</h1>
         <p className="text-sm text-slate-500">Last updated: December 1, 2026</p>
 
         <section className="space-y-3">
           <h2 className="text-xl font-bold">Who processes your data</h2>
           <p className="text-slate-600 leading-relaxed text-sm">
-            QuizMe (the app operator, France) is the data controller for the data
+            Keepla (the app operator, France) is the data controller for the data
             described below.
           </p>
         </section>

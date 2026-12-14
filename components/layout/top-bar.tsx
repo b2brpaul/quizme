@@ -5,7 +5,8 @@ import { UserMenu } from "./user-menu"
 import { LocaleSwitcher } from "@/components/i18n/locale-switcher"
 import { FeedbackWidget } from "@/components/feedback/feedback-widget"
 import { getI18n } from "@/lib/i18n/server"
-import { Brain, BookOpen, Target } from "lucide-react"
+import { BookOpen, Target } from "lucide-react"
+import { KeeplaMark } from "@/components/brand/logo"
 import { Profile, Stats } from "@/types"
 
 async function getStats(userId: string): Promise<Stats> {
@@ -54,11 +55,9 @@ export async function TopBar() {
             href="/dashboard/knowledge"
             className="flex items-center gap-2 shrink-0"
           >
-            <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center">
-              <Brain className="w-5 h-5 text-white" />
-            </div>
+            <KeeplaMark className="w-8 h-8" />
             <span className="font-bold text-lg tracking-tight hidden sm:block">
-              QuizMe
+              Keepla
             </span>
           </Link>
 

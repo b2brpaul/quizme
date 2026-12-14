@@ -58,13 +58,13 @@ export function ExportForm({
     if (kind === "csv") {
       downloadFile(
         cardsToCsv(filtered, folderNames),
-        "quizme-" + suffix + "-" + stamp + ".csv",
+        "keepla-" + suffix + "-" + stamp + ".csv",
         "text/csv;charset=utf-8"
       )
     } else {
       downloadFile(
         cardsToJson(filtered, folderNames),
-        "quizme-" + suffix + "-" + stamp + ".json",
+        "keepla-" + suffix + "-" + stamp + ".json",
         "application/json"
       )
     }

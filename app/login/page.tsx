@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server"
 import { LoginButton } from "@/components/auth/login-button"
 import { LocaleSwitcher } from "@/components/i18n/locale-switcher"
 import { getI18n } from "@/lib/i18n/server"
+import { KeeplaMark } from "@/components/brand/logo"
 import { Brain, Zap, FolderOpen, ChevronRight, Layers, Clock, Target, MessageCircleHeart, Check } from "lucide-react"
 
 export default async function LoginPage() {
@@ -23,10 +24,8 @@ export default async function LoginPage() {
       <nav className="sticky top-0 z-40 border-b border-slate-100 bg-white/90 backdrop-blur-md">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center">
-              <Brain className="w-4 h-4 text-white" />
-            </div>
-            <span className="text-lg font-bold tracking-tight">QuizMe</span>
+            <KeeplaMark className="w-8 h-8" />
+            <span className="text-lg font-bold tracking-tight">Keepla</span>
             <span className="ml-1 hidden sm:inline-flex items-center gap-1 bg-amber-50 text-amber-700 text-[11px] font-bold px-2 py-0.5 rounded-full border border-amber-200">
               {L.beta.badge}
             </span>
@@ -192,7 +191,7 @@ export default async function LoginPage() {
                 strokeLinejoin="round"
               />
 
-              {/* QuizMe retention shaded area */}
+              {/* Keepla retention shaded area */}
               <path
                 d="M46,18 C62,18 78,42 97,44 C116,45 132,42 148,41
                    C168,40 185,39 200,39 C220,38 240,37 251,37
@@ -201,7 +200,7 @@ export default async function LoginPage() {
                 fill="rgba(99,102,241,0.07)"
               />
 
-              {/* QuizMe retention line */}
+              {/* Keepla retention line */}
               <path
                 d="M46,18 C62,18 78,42 97,44 C116,45 132,42 148,41
                    C168,40 185,39 200,39 C220,38 240,37 251,37
@@ -217,7 +216,7 @@ export default async function LoginPage() {
               <rect x="246" y="115" width="10" height="3" rx="1.5" fill="#f87171" />
               <text x="260" y="119" fontSize="9" fill="#94a3b8">{L.ebbinghaus.withoutLabel}</text>
 
-              {/* Legend — QuizMe */}
+              {/* Legend — Keepla */}
               <rect x="246" y="126" width="10" height="3" rx="1.5" fill="#818cf8" />
               <text x="260" y="130" fontSize="9" fill="#94a3b8">{L.ebbinghaus.withLabel}</text>
 
@@ -225,7 +224,7 @@ export default async function LoginPage() {
               <line x1="97" y1="108" x2="130" y2="90" stroke="#f87171" strokeWidth="1" strokeDasharray="3,2" />
               <text x="132" y="87" fontSize="8.5" fill="#f87171">{L.ebbinghaus.annotation24h}</text>
 
-              {/* Annotation on QuizMe line at day 7 */}
+              {/* Annotation on Keepla line at day 7 */}
               <line x1="406" y1="33" x2="390" y2="20" stroke="#818cf8" strokeWidth="1" strokeDasharray="3,2" />
               <text x="320" y="16" fontSize="8.5" fill="#818cf8">{L.ebbinghaus.annotation7d}</text>
             </svg>
@@ -419,10 +418,8 @@ export default async function LoginPage() {
       <footer className="bg-slate-950 py-8 px-4 sm:px-6">
         <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-slate-500 text-sm">
           <div className="flex items-center gap-2">
-            <div className="w-6 h-6 bg-indigo-600 rounded flex items-center justify-center">
-              <Brain className="w-3.5 h-3.5 text-white" />
-            </div>
-            <span className="font-semibold text-white">QuizMe</span>
+            <KeeplaMark className="w-6 h-6" />
+            <span className="font-semibold text-white">Keepla</span>
           </div>
           <div className="flex items-center gap-4">
             <a href="/legal/terms" className="hover:text-slate-300">{L.footer.terms}</a>

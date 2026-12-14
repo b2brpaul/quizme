@@ -1,14 +1,12 @@
-<!-- QuizMe maskable + apple-touch logo: full-bleed square (icon at 42% of width), Brain icon from lucide (ISC) -->
+<!-- Keepla maskable icon: same mark, scaled into the 80% safe zone -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <rect width="512" height="512" fill="#4f46e5"/>
-  <g fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(148,148) scale(9)">
-    <path d="M12 18V5"/>
-    <path d="M15 13a4.17 4.17 0 01-3-4 4.17 4.17 0 01-3 4"/>
-    <path d="M17.707 6.294A3 3 0 1012 5a3 3 0 10-5.707 1.294"/>
-    <path d="M17.996 5.125a4 4 0 012.526 5.77"/>
-    <path d="M18 18a4 4 0 002-7.465"/>
-    <path d="M19.967 17.482a4 4 0 11-7.967.517 4 4 0 11-7.967-.517"/>
-    <path d="M6 18a4 4 0 01-2-7.465"/>
-    <path d="M6.004 5.125a4 4 0 00-2.526 5.77"/>
+  <g transform="translate(256 256) scale(0.72) translate(-256 -256)">
+    <g transform="translate(-24 0)"><g fill="none" stroke="#ffffff" stroke-width="60" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M176 128v256"/>
+      <path d="M352 128L196 268"/>
+      <path d="M254 222l116 162"/>
+    </g>
+    <circle cx="382" cy="252" r="34" fill="#fbbf24"/></g>
   </g>
 </svg>

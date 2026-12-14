@@ -94,7 +94,7 @@ t("cardsToCsv: BOM + échappement + round-trip", () => {
   assert.ok(csv.includes('"My, Folder"'));
   assert.ok(csv.includes('"A ""quoted""\nsecond line"'));
   assert.ok(csv.includes("\r\n"));
-  const back = parseImportText(csv, "quizme-all-2026.csv");
+  const back = parseImportText(csv, "keepla-all-2026.csv");
   assert.equal(back.cards.length, 2);
   assert.equal(back.cards[0].question, "Q, with comma");
   assert.equal(back.cards[0].answer, 'A "quoted"\nsecond line');
@@ -121,7 +121,7 @@ t("cardsToJson: structure", () => {
       next_review_at: "2026-12-01T09:00:00Z", review_count: 1, correct_count: 1 },
   ];
   const j = JSON.parse(cardsToJson(cards, { f1: "Folder 1" }));
-  assert.equal(j.app, "QuizMe");
+  assert.equal(j.app, "Keepla");
   assert.ok(j.exported_at);
   assert.equal(j.cards[0].folder, "Folder 1");
   assert.equal(j.cards[0].leitner_box, 2);
