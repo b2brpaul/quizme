@@ -72,6 +72,8 @@ export interface LearnText {
   title: string
   kind: TextKind
   target_date: string | null
+  character: string | null
+  script: { speaker: string; text: string }[] | null
   created_at: string
   updated_at: string
 }
@@ -82,6 +84,8 @@ export interface TextPassage {
   user_id: string
   position: number
   content: string
+  cue: string | null
+  cue_speaker: string | null
   leitner_box: number
   next_review_at: string | null
   last_reviewed_at: string | null

@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ArrowLeft, Play } from "lucide-react"
+import { ArrowLeft, Drama, Play } from "lucide-react"
 import { createClient } from "@/lib/supabase/server"
 import { getI18n } from "@/lib/i18n/server"
 import { Button } from "@/components/ui/button"
@@ -49,7 +49,10 @@ export default async function TextPage({ params }: { params: Promise<{ id: strin
       <div className="rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 p-6 text-white shadow-lg">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wide text-indigo-200">{t.kinds[text.kind]}</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-indigo-200">
+              {t.kinds[text.kind]}
+              {text.character ? ` · ${text.character}` : ""}
+            </p>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{text.title}</h1>
           </div>
           <Countdown daysLeft={daysLeft} labels={t} className="bg-white/95 text-indigo-700" />
@@ -74,6 +77,12 @@ export default async function TextPage({ params }: { params: Promise<{ id: strin
               )}
             </>
           )}
+          <Button asChild size={todo > 0 ? "lg" : "sm"} variant="ghost" className="gap-2 text-white hover:bg-white/15 hover:text-white">
+            <Link href={`/dashboard/par-coeur/${text.id}/repetition`}>
+              <Drama className="h-4 w-4" />
+              {t.rehearsal}
+            </Link>
+          </Button>
         </div>
       </div>
 
@@ -85,7 +94,15 @@ export default async function TextPage({ params }: { params: Promise<{ id: strin
           {passages.map((p) => (
             <li key={p.id} className="flex gap-3 rounded-xl border border-border bg-white p-3">
               <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${STAGE_DOT[stageOf(p.leitner_box)]}`} title={dict.memory.stages[stageOf(p.leitner_box)]} />
-              <p className="whitespace-pre-line text-sm leading-relaxed text-slate-700">{p.content}</p>
+              <div className="min-w-0">
+                {p.cue && (
+                  <p className="mb-1 line-clamp-1 text-xs italic text-amber-700">
+                    {p.cue_speaker ? `${p.cue_speaker} : ` : ""}
+                    {p.cue}
+                  </p>
+                )}
+                <p className="whitespace-pre-line text-sm leading-relaxed text-slate-700">{p.content}</p>
+              </div>
             </li>
           ))}
         </ol>

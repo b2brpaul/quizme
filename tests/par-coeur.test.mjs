@@ -1,4 +1,4 @@
-import { splitPassages, maskPassage, compareRecitation, daysUntil, newPerDay, startLevel, nextReviewAt, textMastery, planDose } from "../lib/par-coeur.ts";
+import { splitPassages, maskPassage, compareRecitation, daysUntil, newPerDay, startLevel, nextReviewAt, textMastery, planDose, parseScript, listCharacters, buildTheatrePassages, scriptToText } from "../lib/par-coeur.ts";
 import assert from "node:assert";
 
 let pass = 0, fail = 0;
@@ -101,6 +101,33 @@ t("planDose: due reviews plus today's new passages in order", () => {
   const plan = planDose(ps, "2026-12-30", now);
   assert.deepEqual(plan.review.map((p) => p.position), [0]);
   assert.deepEqual(plan.fresh.map((p) => p.position), [1, 2]);
+});
+
+const play = `ROMÉO : Elle parle. Oh ! parle encore, ange resplendissant !
+(Il s'approche du balcon)
+JULIETTE. Ô Roméo ! Roméo ! pourquoi es-tu Roméo ?
+Renie ton père et abdique ton nom.
+ROMÉO
+Dois-je l'écouter encore, ou lui répondre ?
+Juliette : C'est ton nom seul qui est mon ennemi.`;
+t("parseScript reads NAME :, NAME. and NAME alone", () => {
+  const lines = parseScript(play);
+  assert.deepEqual(lines.map((l) => l.speaker), ["ROMÉO", "", "JULIETTE", "ROMÉO", "JULIETTE"]);
+  assert.ok(lines[2].text.includes("abdique ton nom"));
+});
+t("listCharacters ranks by number of lines", () => {
+  assert.deepEqual(listCharacters(parseScript(play)).sort(), ["JULIETTE", "ROMÉO"]);
+});
+t("buildTheatrePassages keeps cues from the previous speaker", () => {
+  const ps = buildTheatrePassages(parseScript(play), "ROMÉO");
+  assert.equal(ps.length, 2);
+  assert.equal(ps[0].cue, null);
+  assert.equal(ps[1].cue_speaker, "JULIETTE");
+  assert.ok(ps[1].cue.startsWith("Ô Roméo"));
+});
+t("scriptToText round-trips through parseScript", () => {
+  const lines = parseScript(play);
+  assert.deepEqual(parseScript(scriptToText(lines)), lines);
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);
