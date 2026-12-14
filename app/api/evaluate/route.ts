@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
 import { evaluateAnswer } from "@/lib/ai-evaluate"
+import { isAiConfigured } from "@/lib/ai"
 
 // Two layers of protection:
 //  - DAILY_AI_LIMIT: anti-abuse cap per user per day (server-side, DB-backed)
@@ -17,11 +18,11 @@ const bodySchema = z.object({
 
 export async function POST(request: NextRequest) {
   // Check API key is configured
-  if (!process.env.MISTRAL_API_KEY) {
+  if (!isAiConfigured()) {
     return NextResponse.json(
       {
         error: "api_key_missing",
-        message: "MISTRAL_API_KEY is not set. Add it in your Vercel environment variables.",
+        message: "ANTHROPIC_API_KEY is not set. Add it in your Vercel environment variables.",
       },
       { status: 503 }
     )

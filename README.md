@@ -6,7 +6,7 @@ Spaced-repetition flashcard app with AI answer grading and AI card generation. L
 
 - **Next.js 16** (App Router) + React 19 + Tailwind 4 + shadcn/ui
 - **Supabase**: Google OAuth, Postgres with row-level security on all tables
-- **Mistral API** (`mistral-small-latest` by default): grades free-text answers and generates flashcards from pasted study text
+- **Claude API** (Claude Haiku 5.5 by default, via `@anthropic-ai/sdk` and structured outputs): grades free-text answers and generates flashcards from pasted study text. All AI calls go through `lib/ai.ts`
 - Leitner 7-box spaced repetition (intervals 1, 2, 4, 8, 16, 32, 64 days)
 - Deployed on Vercel
 
@@ -26,8 +26,8 @@ Spaced-repetition flashcard app with AI answer grading and AI card generation. L
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | yes | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | yes | Supabase anon key |
-| `MISTRAL_API_KEY` | yes | API key from [console.mistral.ai](https://console.mistral.ai) |
-| `MISTRAL_MODEL` | no | Defaults to `mistral-small-latest` |
+| `ANTHROPIC_API_KEY` | yes | API key from [console.anthropic.com](https://console.anthropic.com) |
+| `ANTHROPIC_MODEL` | no | Defaults to `claude-haiku-5-5` |
 | `AI_DAILY_EVAL_LIMIT` | no | Anti-abuse: AI evaluations per user per day (default 60) |
 | `AI_MONTHLY_EVAL_LIMIT` | no | Free-plan monthly AI evaluations (default 30) |
 | `AI_MONTHLY_GEN_LIMIT` | no | Card generations per user per month (default 10) |
