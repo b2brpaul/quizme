@@ -1,4 +1,4 @@
-// QuizMe QA smoke — zero-dependency Node 22+ script.
+// Keepla QA smoke — zero-dependency Node 22+ script.
 // Usage: node tests/qa-smoke.mjs [base-url]
 // Exits 1 if any check fails. Safe by design: only read-only requests
 // plus unauthenticated calls that MUST be rejected (401), no side effects.
@@ -13,7 +13,7 @@ const log = (ok, name, detail = "") => {
 const isPng = (buf) => buf.length > 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
 const manual = { redirect: "manual" };
 
-console.log("QuizMe QA smoke — " + BASE + "\n");
+console.log("Keepla QA smoke — " + BASE + "\n");
 
 // Routing
 {

@@ -1,6 +1,6 @@
 export const metadata = {
-  title: "Terms of Service — QuizMe",
-  description: "Terms of service for the QuizMe flashcard app.",
+  title: "Terms of Service — Keepla",
+  description: "Terms of service for the Keepla flashcard app.",
 }
 
 // Draft prepared on 2026-12-01 for the owner's review — validate the legal content before relying on it.
@@ -9,14 +9,14 @@ export default function TermsPage() {
   return (
     <div className="min-h-screen bg-white text-slate-900 antialiased">
       <div className="max-w-2xl mx-auto px-4 sm:px-6 py-12 space-y-8">
-        <a href="/" className="text-sm text-indigo-600 hover:underline">← Back to QuizMe</a>
+        <a href="/" className="text-sm text-indigo-600 hover:underline">← Back to Keepla</a>
         <h1 className="text-3xl font-extrabold tracking-tight">Terms of Service</h1>
         <p className="text-sm text-slate-500">Last updated: December 1, 2026</p>
 
         <section className="space-y-3">
           <h2 className="text-xl font-bold">1. The service</h2>
           <p className="text-slate-600 leading-relaxed text-sm">
-            QuizMe is a flashcard application that uses spaced repetition (the Leitner box
+            Keepla is a flashcard application that uses spaced repetition (the Leitner box
             system) and artificial intelligence to grade your written answers. It is
             currently offered free of charge.
           </p>

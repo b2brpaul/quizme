@@ -1,4 +1,4 @@
-// QuizMe PWA icon generator - rasterizes public/icon.svg and
+// Keepla PWA icon generator - rasterizes public/icon.svg and
 // public/icon-maskable.svg to PNG. Runs in CI (GitHub Actions),
 // where @resvg/resvg-js is installed (npm install --no-save).
 import { Resvg } from "@resvg/resvg-js";

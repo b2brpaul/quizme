@@ -20,7 +20,7 @@ export function isLocale(value: string | undefined | null): value is Locale {
 
 export const fr = {
   meta: {
-    title: "QuizMe — Mémorise pour de bon",
+    title: "Keepla — Par cœur, pour de bon",
     description:
       "L'app de flashcards à répétition espacée : la méthode Leitner, une IA qui comprend tes réponses, 5 minutes par jour. Beta privée.",
   },
@@ -56,7 +56,7 @@ export const fr = {
   tour: {
     steps: [
       {
-        title: "Bienvenue sur QuizMe !",
+        title: "Bienvenue sur Keepla !",
         body: "Tu viens de prendre la meilleure décision pour ta mémoire. Cette app repose sur les sciences du cerveau, pas sur du hasard.",
       },
       {
@@ -127,7 +127,7 @@ export const fr = {
       title1: "80 % de ce que tu apprends",
       title2: "est oublié",
       title3: "dès demain.",
-      subA: "QuizMe repose sur la ",
+      subA: "Keepla repose sur la ",
       subStrong: "méthode Leitner",
       subB:
         " — le système de mémorisation utilisé depuis 50 ans par les étudiants en médecine et les polyglottes du monde entier.",
@@ -154,11 +154,11 @@ export const fr = {
     ebbinghaus: {
       eyebrow: "La courbe de l'oubli d'Ebbinghaus",
       titleA: "Ton cerveau est programmé pour oublier.",
-      titleB: "QuizMe a été conçu pour l'en empêcher.",
+      titleB: "Keepla a été conçu pour l'en empêcher.",
       body:
         "En 1885, Hermann Ebbinghaus a découvert que sans révision active, nous perdons 70 % d'une connaissance nouvelle en 24 heures. La courbe est impitoyable — sauf si tu l'interromps activement.",
       withoutLabel: "Sans révision",
-      withLabel: "Avec QuizMe",
+      withLabel: "Avec Keepla",
       annotation24h: "−60 % en 24 h",
       annotation7d: "~90 % mémorisé",
       day: "Jour",
@@ -184,7 +184,7 @@ export const fr = {
       ],
     },
     leitner: {
-      eyebrow: "Le moteur derrière QuizMe",
+      eyebrow: "Le moteur derrière Keepla",
       title: "Le système Leitner à 7 boîtes",
       sub: "Inventé par Sebastian Leitner en 1972 et toujours utilisé par les apprenants les plus efficaces au monde. Un principe simple, des résultats extraordinaires.",
       boxes: [
@@ -226,7 +226,7 @@ export const fr = {
     beta: {
       badge: "Beta privée",
       title: "Tu arrives au bon moment",
-      body: "QuizMe est tout jeune. Pendant la beta privée, l'accès est gratuit en échange de ton feedback : ce qui te plaît, ce qui coince, ce qui manque. Chaque remarque arrive directement à l'équipe et décide de la suite.",
+      body: "Keepla est tout jeune. Pendant la beta privée, l'accès est gratuit en échange de ton feedback : ce qui te plaît, ce qui coince, ce qui manque. Chaque remarque arrive directement à l'équipe et décide de la suite.",
       points: [
         "Accès gratuit pendant toute la beta",
         "Ton feedback arrive directement à l'équipe",
@@ -299,7 +299,7 @@ export const fr = {
     streakPlural: "🔥 Série de {n} jours",
     anotherDose: "Encore une Dose ({n} cartes en attente)",
     share: "Partager",
-    shareText: "J'ai sauvé {n} souvenirs aujourd'hui sur QuizMe 🧠 Série de {s} jours. Et toi, tu retiens quoi ?",
+    shareText: "J'ai sauvé {n} souvenirs aujourd'hui sur Keepla 🧠 Série de {s} jours. Et toi, tu retiens quoi ?",
     shareCopied: "Copié ! Colle-le où tu veux.",
     seeMemory: "Voir mes souvenirs",
   },
@@ -410,7 +410,7 @@ export const fr = {
   },
 
   generate: {
-    metaTitle: "Générer — QuizMe",
+    metaTitle: "Générer — Keepla",
     title: "Générer des cartes avec l'IA",
     subtitle: "Colle tes notes de cours, un résumé ou n'importe quel texte. L'IA le transforme en flashcards que tu peux modifier avant de les ajouter à ton paquet.",
     sourceLabel: "Tes notes / ton texte de cours *",
@@ -443,9 +443,9 @@ export const fr = {
   },
 
   importForm: {
-    metaTitle: "Import / Export — QuizMe",
+    metaTitle: "Import / Export — Keepla",
     title: "Import / Export",
-    subtitle: "Amène tes decks Anki ou tes fichiers CSV dans QuizMe — et emporte tes données quand tu veux.",
+    subtitle: "Amène tes decks Anki ou tes fichiers CSV dans Keepla — et emporte tes données quand tu veux.",
     importTitle: "Importer depuis Anki ou CSV",
     privacyNote: "Analyse faite dans ton navigateur — le fichier ne quitte jamais ton appareil avant l'enregistrement.",
     fromFile: "Depuis un fichier (export .txt Anki, .tsv ou .csv)",
@@ -486,7 +486,7 @@ export const fr = {
   },
 
   stats: {
-    metaTitle: "Statistiques — QuizMe",
+    metaTitle: "Statistiques — Keepla",
     title: "Tes statistiques",
     subtitle: "Calculées depuis ton historique de révisions — chaque session compte.",
     streakSingular: "jour de série",
@@ -510,9 +510,9 @@ export const fr = {
 
   feedback: {
     button: "Ton avis",
-    title: "Ton avis façonne QuizMe",
+    title: "Ton avis façonne Keepla",
     subtitle: "Beta privée : chaque retour est lu et décide de la suite.",
-    intro: "QuizMe est tout jeune et se construit avec ses premiers utilisateurs. Ton retour part directement à l'équipe : dis-nous franchement ce qui marche, ce qui coince, ce qui manque. Pas besoin d'écrire un roman : quelques lignes suffisent.",
+    intro: "Keepla est tout jeune et se construit avec ses premiers utilisateurs. Ton retour part directement à l'équipe : dis-nous franchement ce qui marche, ce qui coince, ce qui manque. Pas besoin d'écrire un roman : quelques lignes suffisent.",
     examples: [
       "Un bug : ce que tu as fait, ce qui s'est affiché, ce que tu attendais.",
       "Une prise en tête : un bouton introuvable, un libellé confus, trop d'étapes.",
@@ -530,13 +530,13 @@ export const fr = {
   },
 
   pwa: {
-    installTitle: "Installe QuizMe sur ton téléphone",
+    installTitle: "Installe Keepla sur ton téléphone",
     installBody: "Révise tes cartes partout, comme une vraie app, même hors ligne.",
     install: "Installer",
     later: "Plus tard",
-    iosTitle: "Ajoute QuizMe à ton écran d'accueil",
+    iosTitle: "Ajoute Keepla à ton écran d'accueil",
     iosBody: "Dans Safari : bouton Partager, puis « Sur l'écran d'accueil ».",
-    androidTitle: "Ajoute QuizMe à ton écran d'accueil",
+    androidTitle: "Ajoute Keepla à ton écran d'accueil",
     androidBody: "Menu du navigateur (⋮), puis « Installer l'application ».",
     gotIt: "Compris",
   },
@@ -549,9 +549,9 @@ export const fr = {
     disabledToast: "Rappels désactivés.",
     denied: "Notifications bloquées : autorise-les dans les réglages du navigateur.",
     error: "Impossible d'activer les rappels, réessaie.",
-    installFirst: "Pour recevoir les rappels sur iPhone : installe d'abord QuizMe (bouton Partager, puis « Sur l'écran d'accueil »), ouvre l'app installée, puis reviens ici.",
+    installFirst: "Pour recevoir les rappels sur iPhone : installe d'abord Keepla (bouton Partager, puis « Sur l'écran d'accueil »), ouvre l'app installée, puis reviens ici.",
     unsupported: "Ton navigateur ne gère pas encore les notifications web.",
-    pushTitle: "QuizMe",
+    pushTitle: "Keepla",
     pushBody: "{n} cartes à réviser ce soir — garde ton rythme 🔥",
     pushBodyOne: "1 carte à réviser ce soir — garde ton rythme 🔥",
   },
@@ -561,7 +561,7 @@ export type Dictionary = typeof fr
 
 export const en: Dictionary = {
   meta: {
-    title: "QuizMe — Learn Smarter",
+    title: "Keepla — Know it by heart",
     description:
       "The spaced repetition flashcard app: the Leitner Box method, an AI that understands your answers, 5 minutes a day. Private beta.",
   },
@@ -597,7 +597,7 @@ export const en: Dictionary = {
   tour: {
     steps: [
       {
-        title: "Welcome to QuizMe!",
+        title: "Welcome to Keepla!",
         body: "You just made the smartest decision for your memory. This app is built on neuroscience — not guesswork.",
       },
       {
@@ -668,7 +668,7 @@ export const en: Dictionary = {
       title1: "80% of what you learn",
       title2: "is forgotten",
       title3: "by tomorrow.",
-      subA: "QuizMe uses the ",
+      subA: "Keepla uses the ",
       subStrong: "Leitner Box method",
       subB:
         " — the memorization system trusted by medical students, polyglots and top performers worldwide for 50 years.",
@@ -695,11 +695,11 @@ export const en: Dictionary = {
     ebbinghaus: {
       eyebrow: "The Ebbinghaus Forgetting Curve",
       titleA: "Your brain is wired to forget.",
-      titleB: "We built QuizMe to fight back.",
+      titleB: "We built Keepla to fight back.",
       body:
         "In 1885, Hermann Ebbinghaus discovered that without deliberate review, we lose 70% of new knowledge within 24 hours. The curve is ruthless — unless you actively interrupt it.",
       withoutLabel: "Without review",
-      withLabel: "With QuizMe",
+      withLabel: "With Keepla",
       annotation24h: "−60% in 24h",
       annotation7d: "~90% retained",
       day: "Day",
@@ -725,7 +725,7 @@ export const en: Dictionary = {
       ],
     },
     leitner: {
-      eyebrow: "The engine behind QuizMe",
+      eyebrow: "The engine behind Keepla",
       title: "The 7-Box Leitner System",
       sub: "Invented by Sebastian Leitner in 1972 and still used by the world's most effective learners. Simple principle, extraordinary results.",
       boxes: [
@@ -767,7 +767,7 @@ export const en: Dictionary = {
     beta: {
       badge: "Private beta",
       title: "You're joining at the right time",
-      body: "QuizMe is brand new. During the private beta, access is free in exchange for your feedback: what you love, what's broken, what's missing. Every comment goes straight to the team and shapes what we build next.",
+      body: "Keepla is brand new. During the private beta, access is free in exchange for your feedback: what you love, what's broken, what's missing. Every comment goes straight to the team and shapes what we build next.",
       points: [
         "Free access for the whole beta",
         "Your feedback goes straight to the team",
@@ -840,7 +840,7 @@ export const en: Dictionary = {
     streakPlural: "🔥 {n}-day streak",
     anotherDose: "One more Dose ({n} cards waiting)",
     share: "Share",
-    shareText: "I saved {n} memories today on QuizMe 🧠 {s}-day streak. What are you keeping in mind?",
+    shareText: "I saved {n} memories today on Keepla 🧠 {s}-day streak. What are you keeping in mind?",
     shareCopied: "Copied! Paste it anywhere.",
     seeMemory: "See my memories",
   },
@@ -951,7 +951,7 @@ export const en: Dictionary = {
   },
 
   generate: {
-    metaTitle: "Generate cards — QuizMe",
+    metaTitle: "Generate cards — Keepla",
     title: "Generate cards with AI",
     subtitle: "Paste your course notes, a summary or any study text. The AI turns it into flashcards you can edit before adding them to your deck.",
     sourceLabel: "Your notes / study text *",
@@ -984,9 +984,9 @@ export const en: Dictionary = {
   },
 
   importForm: {
-    metaTitle: "Import / Export — QuizMe",
+    metaTitle: "Import / Export — Keepla",
     title: "Import / Export",
-    subtitle: "Bring your Anki decks or CSV files into QuizMe — and take your data with you whenever you want.",
+    subtitle: "Bring your Anki decks or CSV files into Keepla — and take your data with you whenever you want.",
     importTitle: "Import from Anki or CSV",
     privacyNote: "Parsed in your browser — the file never leaves your device until you save.",
     fromFile: "From a file (Anki .txt export, .tsv or .csv)",
@@ -1027,7 +1027,7 @@ export const en: Dictionary = {
   },
 
   stats: {
-    metaTitle: "Stats — QuizMe",
+    metaTitle: "Stats — Keepla",
     title: "Your statistics",
     subtitle: "Built from your review history — every training session counts.",
     streakSingular: "day streak",
@@ -1051,9 +1051,9 @@ export const en: Dictionary = {
 
   feedback: {
     button: "Feedback",
-    title: "Your feedback shapes QuizMe",
+    title: "Your feedback shapes Keepla",
     subtitle: "Private beta: every piece of feedback is read and drives what comes next.",
-    intro: "QuizMe is brand new and built with its first users. Your feedback goes straight to the team: tell us frankly what works, what's clunky, what's missing. No need to write an essay, a few lines are plenty.",
+    intro: "Keepla is brand new and built with its first users. Your feedback goes straight to the team: tell us frankly what works, what's clunky, what's missing. No need to write an essay, a few lines are plenty.",
     examples: [
       "A bug: what you did, what showed up, what you expected.",
       "A frustration: a button you can't find, a confusing label, too many steps.",
@@ -1071,13 +1071,13 @@ export const en: Dictionary = {
   },
 
   pwa: {
-    installTitle: "Install QuizMe on your phone",
+    installTitle: "Install Keepla on your phone",
     installBody: "Review your cards anywhere, like a real app, even offline.",
     install: "Install",
     later: "Later",
-    iosTitle: "Add QuizMe to your home screen",
+    iosTitle: "Add Keepla to your home screen",
     iosBody: "In Safari: tap the Share button, then 'Add to Home Screen'.",
-    androidTitle: "Add QuizMe to your home screen",
+    androidTitle: "Add Keepla to your home screen",
     androidBody: "Open the browser menu (⋮), then 'Install app'.",
     gotIt: "Got it",
   },
@@ -1090,9 +1090,9 @@ export const en: Dictionary = {
     disabledToast: "Reminders disabled.",
     denied: "Notifications blocked: allow them in your browser settings.",
     error: "Could not enable reminders, try again.",
-    installFirst: "To get reminders on iPhone: install QuizMe first (Share button, then 'Add to Home Screen'), open the installed app, then come back here.",
+    installFirst: "To get reminders on iPhone: install Keepla first (Share button, then 'Add to Home Screen'), open the installed app, then come back here.",
     unsupported: "Your browser doesn't support web notifications yet.",
-    pushTitle: "QuizMe",
+    pushTitle: "Keepla",
     pushBody: "{n} cards to review tonight — keep your streak 🔥",
     pushBodyOne: "1 card to review tonight — keep your streak 🔥",
   },

@@ -1,4 +1,4 @@
-/* QuizMe service worker — Web Push (VAPID), no build step required. */
+/* Keepla service worker — Web Push (VAPID), no build step required. */
 /* eslint-disable no-restricted-globals */
 self.addEventListener("install", (event) => {
   self.skipWaiting()
@@ -16,7 +16,7 @@ self.addEventListener("push", (event) => {
     data = {}
   }
 
-  const title = data.title || "QuizMe"
+  const title = data.title || "Keepla"
   const url = (data.url || "/dashboard/train") + "?via=push"
 
   event.waitUntil(

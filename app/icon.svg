@@ -1,0 +1,10 @@
+<!-- Keepla logo: a bold "K" whose arms hold a dot (the memory you keep) -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#4f46e5"/>
+  <g transform="translate(-24 0)"><g fill="none" stroke="#ffffff" stroke-width="60" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M176 128v256"/>
+    <path d="M352 128L196 268"/>
+    <path d="M254 222l116 162"/>
+  </g>
+  <circle cx="382" cy="252" r="34" fill="#fbbf24"/></g>
+</svg>

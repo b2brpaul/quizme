@@ -1,6 +1,6 @@
-# QuizMe
+# Keepla (ex-QuizMe)
 
-Spaced-repetition flashcard app with AI answer grading and AI card generation. Live at [quizme-peach.vercel.app](https://quizme-peach.vercel.app).
+Learn by heart what matters, for the day it matters. Spaced-repetition app with AI answer grading and AI card generation. Live at [quizme-peach.vercel.app](https://quizme-peach.vercel.app).
 
 ## Stack
 

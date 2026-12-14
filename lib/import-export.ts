@@ -295,7 +295,7 @@ export function cardsToCsv(cards: ExportCard[], folderNames: Record<string, stri
 export function cardsToJson(cards: ExportCard[], folderNames: Record<string, string>): string {
   return JSON.stringify(
     {
-      app: "QuizMe",
+      app: "Keepla",
       exported_at: new Date().toISOString(),
       cards: cards.map((card) => ({
         question: card.question,
