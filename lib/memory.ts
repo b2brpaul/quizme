@@ -1,0 +1,101 @@
+// Memory model behind the V2 "Score Mémoire" and "la Dose".
+// Pure functions, no I/O: testable with `node --experimental-strip-types`.
+//
+// Each reviewed card is a memory whose recall probability decays with time
+// (forgetting curve R = exp(-t / S)). Stability S is derived from the Leitner
+// box so that R is 90% when the card becomes due again: a card reviewed on
+// time is still known, an overdue one is slowly fading.
+
+export const LEITNER_INTERVAL_DAYS: Record<number, number> = {
+  0: 0, 1: 1, 2: 2, 3: 4, 4: 8, 5: 16, 6: 32, 7: 64,
+}
+
+/** Cards per daily Dose: short and finite on purpose. */
+export const DOSE_SIZE = 12
+
+/** Below this recall probability a memory counts as "erased". */
+export const FADED_THRESHOLD = 0.5
+
+const DAY_MS = 86_400_000
+const RECALL_AT_DUE = 0.9
+
+export type Stage = "new" | "fragile" | "growing" | "solid" | "engraved"
+
+export interface MemoryCard {
+  leitner_box: number
+  next_review_at: string | null
+  last_reviewed_at: string | null
+}
+
+export function stageOf(box: number): Stage {
+  if (box <= 0) return "new"
+  if (box === 1) return "fragile"
+  if (box <= 4) return "growing"
+  if (box <= 6) return "solid"
+  return "engraved"
+}
+
+/** Stability in days: R(interval) = 90%. */
+function stabilityDays(box: number): number {
+  const interval = LEITNER_INTERVAL_DAYS[box] ?? 1
+  return interval / -Math.log(RECALL_AT_DUE)
+}
+
+function lastReviewMs(card: MemoryCard): number | null {
+  if (card.last_reviewed_at) return new Date(card.last_reviewed_at).getTime()
+  // Older rows: infer from the schedule (next = last + interval).
+  if (card.next_review_at && card.leitner_box > 0) {
+    const interval = LEITNER_INTERVAL_DAYS[card.leitner_box] ?? 1
+    return new Date(card.next_review_at).getTime() - interval * DAY_MS
+  }
+  return null
+}
+
+/** Probability (0-1) that the card is recalled at `at`. 0 for never-reviewed cards. */
+export function recallProbability(card: MemoryCard, at: Date = new Date()): number {
+  if (card.leitner_box <= 0) return 0
+  const last = lastReviewMs(card)
+  if (last === null) return 0
+  const elapsedDays = Math.max(0, (at.getTime() - last) / DAY_MS)
+  return Math.exp(-elapsedDays / stabilityDays(card.leitner_box))
+}
+
+export interface MemorySnapshot {
+  /** "Tu sais N choses": expected number of memories recalled right now. */
+  score: number
+  /** Memories still alive now that fall under the threshold within 7 days without review. */
+  fadingThisWeek: number
+  /** Count per stage (new cards included). */
+  stages: Record<Stage, number>
+}
+
+export function memorySnapshot(cards: MemoryCard[], now: Date = new Date()): MemorySnapshot {
+  const inAWeek = new Date(now.getTime() + 7 * DAY_MS)
+  const stages: Record<Stage, number> = { new: 0, fragile: 0, growing: 0, solid: 0, engraved: 0 }
+  let sum = 0
+  let fading = 0
+  for (const c of cards) {
+    stages[stageOf(c.leitner_box)]++
+    const r = recallProbability(c, now)
+    sum += r
+    if (r >= FADED_THRESHOLD && recallProbability(c, inAWeek) < FADED_THRESHOLD) fading++
+  }
+  return { score: Math.round(sum), fadingThisWeek: fading, stages }
+}
+
+function dayKey(d: Date): string {
+  return d.toISOString().slice(0, 10)
+}
+
+/** Consecutive days (ending today, or yesterday if nothing yet today) with a review. */
+export function streakDays(reviewDates: string[], now: Date = new Date()): number {
+  const days = new Set(reviewDates.map((d) => dayKey(new Date(d))))
+  const cursor = new Date(now)
+  if (!days.has(dayKey(cursor))) cursor.setUTCDate(cursor.getUTCDate() - 1)
+  let streak = 0
+  while (days.has(dayKey(cursor))) {
+    streak++
+    cursor.setUTCDate(cursor.getUTCDate() - 1)
+  }
+  return streak
+}
