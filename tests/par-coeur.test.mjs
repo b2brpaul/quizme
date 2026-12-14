@@ -1,0 +1,107 @@
+import { splitPassages, maskPassage, compareRecitation, daysUntil, newPerDay, startLevel, nextReviewAt, textMastery, planDose } from "../lib/par-coeur.ts";
+import assert from "node:assert";
+
+let pass = 0, fail = 0;
+const t = (name, fn) => { try { fn(); pass++; console.log("PASS", name); } catch (e) { fail++; console.log("FAIL", name, "->", e.message); } };
+const now = new Date("2026-12-14T12:00:00Z");
+const wc = (s) => s.split(/\s+/).filter(Boolean).length;
+
+t("split: paragraphs become separate passages", () => {
+  const p = splitPassages("Bonjour à tous.\n\nMerci d'être venus.");
+  assert.deepEqual(p, ["Bonjour à tous.", "Merci d'être venus."]);
+});
+t("split: long prose is grouped by sentences under the max", () => {
+  const s = "Ceci est une phrase de dix mots pour tester le découpage. ".repeat(12);
+  const p = splitPassages(s);
+  assert.ok(p.length >= 3, String(p.length));
+  for (const x of p) assert.ok(wc(x) <= 45, x);
+  assert.equal(p.join(" ").split(/\s+/).length, s.trim().split(/\s+/).length);
+});
+t("split: verse keeps line breaks", () => {
+  const p = splitPassages("Demain, dès l'aube,\nà l'heure où blanchit la campagne,\nJe partirai.");
+  assert.equal(p.length, 1);
+  assert.ok(p[0].includes("\n"));
+});
+t("split: a sentence without punctuation is cut", () => {
+  const p = splitPassages(Array.from({ length: 100 }, (_, i) => "mot" + i).join(" "));
+  assert.ok(p.length >= 3);
+  for (const x of p) assert.ok(wc(x) <= 45);
+});
+t("split: empty text gives nothing", () => assert.deepEqual(splitPassages("  \n "), []));
+
+t("mask level 0 shows everything", () => {
+  const toks = maskPassage("Être ou ne pas être", 0);
+  assert.equal(toks.map((x) => x.shown).join(""), "Être ou ne pas être");
+});
+t("mask level 1 hides one word in four", () => {
+  const toks = maskPassage("un deux trois quatre cinq six sept huit", 1).filter((x) => x.isWord);
+  assert.equal(toks.filter((x) => x.hidden).length, 2);
+});
+t("mask level 2 keeps first letters", () => {
+  const toks = maskPassage("Bonjour Paul", 2).filter((x) => x.isWord);
+  assert.deepEqual(toks.map((x) => x.shown), ["B______", "P___"]);
+});
+t("mask level 3 hides every word", () => {
+  const toks = maskPassage("Bonjour Paul", 3).filter((x) => x.isWord);
+  assert.ok(toks.every((x) => x.hidden && x.shown === ""));
+});
+
+t("recitation ignores case, accents and punctuation", () => {
+  const r = compareRecitation("Être, ou ne pas être !", "etre ou ne pas ETRE");
+  assert.equal(r.accuracy, 1);
+});
+t("recitation flags forgotten words", () => {
+  const r = compareRecitation("le petit chat dort", "le chat dort");
+  assert.equal(r.accuracy, 0.75);
+  assert.deepEqual(r.expected.map((x) => x.ok), [true, false, true, true]);
+});
+t("recitation counts added words", () => {
+  const r = compareRecitation("le chat dort", "le gros chat dort bien");
+  assert.equal(r.accuracy, 1);
+  assert.equal(r.extra, 2);
+});
+
+t("daysUntil counts calendar days", () => {
+  assert.equal(daysUntil("2026-12-26", now), 12);
+  assert.equal(daysUntil(null, now), null);
+});
+t("newPerDay spreads passages before J with a margin", () => {
+  assert.equal(newPerDay(20, 11), 2);
+  assert.equal(newPerDay(40, 11), 4);
+  assert.equal(newPerDay(10, 1), 10);
+  assert.equal(newPerDay(1, 30), 1);
+  assert.equal(newPerDay(0, 5), 0);
+});
+t("startLevel by box", () => {
+  assert.equal(startLevel(0), 0);
+  assert.equal(startLevel(2), 2);
+  assert.equal(startLevel(5), 3);
+});
+t("nextReviewAt is capped before day J", () => {
+  const d = nextReviewAt(6, 5, now); // box 6 = 32 days, capped at 4
+  assert.equal(Math.round((d - now) / 86400000), 4);
+  const e = nextReviewAt(2, null, now);
+  assert.equal(Math.round((e - now) / 86400000), 2);
+});
+t("textMastery: new text is 0, freshly learned is capped", () => {
+  assert.equal(textMastery([{ leitner_box: 0, next_review_at: null, last_reviewed_at: null }], now), 0);
+  const m = textMastery([{ leitner_box: 1, next_review_at: null, last_reviewed_at: now.toISOString() }], now);
+  assert.equal(m, 50);
+  const solid = textMastery([{ leitner_box: 5, next_review_at: null, last_reviewed_at: now.toISOString() }], now);
+  assert.equal(solid, 100);
+});
+t("planDose: due reviews plus today's new passages in order", () => {
+  const ps = [
+    { position: 0, leitner_box: 1, next_review_at: "2026-12-13T00:00:00Z", last_reviewed_at: null },
+    { position: 1, leitner_box: 0, next_review_at: null, last_reviewed_at: null },
+    { position: 2, leitner_box: 0, next_review_at: null, last_reviewed_at: null },
+    { position: 3, leitner_box: 0, next_review_at: null, last_reviewed_at: null },
+    { position: 4, leitner_box: 2, next_review_at: "2026-12-20T00:00:00Z", last_reviewed_at: null },
+  ];
+  const plan = planDose(ps, "2026-12-30", now);
+  assert.deepEqual(plan.review.map((p) => p.position), [0]);
+  assert.deepEqual(plan.fresh.map((p) => p.position), [1, 2]);
+});
+
+console.log(`\n${pass} passed, ${fail} failed`);
+if (fail) process.exit(1);

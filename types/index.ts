@@ -62,3 +62,29 @@ export interface CardFormData {
   answer: string
   folder_id: string | null
 }
+
+// Mode Par cœur
+export type TextKind = "theatre" | "speech" | "oral" | "pitch" | "other"
+
+export interface LearnText {
+  id: string
+  user_id: string
+  title: string
+  kind: TextKind
+  target_date: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface TextPassage {
+  id: string
+  text_id: string
+  user_id: string
+  position: number
+  content: string
+  leitner_box: number
+  next_review_at: string | null
+  last_reviewed_at: string | null
+  review_count: number
+  correct_count: number
+}

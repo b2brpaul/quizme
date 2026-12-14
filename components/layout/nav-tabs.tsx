@@ -4,12 +4,17 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
 import { useI18n } from "@/components/i18n/locale-provider"
-import { BookOpen, Dumbbell, Wand2, FileUp, BarChart3, Archive, Shield } from "lucide-react"
+import { Drama, BookOpen, Dumbbell, Wand2, FileUp, BarChart3, Archive, Shield } from "lucide-react"
 
 export function NavTabs({ isAdmin = false, className = "" }: { isAdmin?: boolean; className?: string }) {
   const { dict } = useI18n()
 
   const tabs = [
+    {
+      label: dict.nav.parCoeur,
+      href: "/dashboard/par-coeur",
+      icon: Drama,
+    },
     {
       label: dict.nav.knowledge,
       href: "/dashboard/knowledge",

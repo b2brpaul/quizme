@@ -1,0 +1,289 @@
+"use client"
+
+import { useMemo, useState } from "react"
+import Link from "next/link"
+import { toast } from "sonner"
+import { Check, Eye, Share2, Volume2, X } from "lucide-react"
+import { createClient } from "@/lib/supabase/client"
+import { Button } from "@/components/ui/button"
+import { Textarea } from "@/components/ui/textarea"
+import { useI18n } from "@/components/i18n/locale-provider"
+import { Countdown, MasteryBar } from "@/components/par-coeur/countdown"
+import {
+  compareRecitation,
+  maskPassage,
+  nextReviewAt,
+  startLevel,
+  textMastery,
+  PASS_ACCURACY,
+  type Level,
+  type RecitationResult,
+} from "@/lib/par-coeur"
+import type { TextPassage } from "@/types"
+
+const MAX_MISSES = 2
+const DAY_MS = 86_400_000
+
+interface Props {
+  textId: string
+  title: string
+  daysLeft: number | null
+  queue: TextPassage[]
+  allPassages: TextPassage[]
+}
+
+type Phase = "practice" | "revealed" | "graded"
+
+export function DoseSession({ textId, title, daysLeft, queue, allPassages }: Props) {
+  const { dict, locale } = useI18n()
+  const t = dict.parCoeur
+  const [index, setIndex] = useState(0)
+  const [level, setLevel] = useState<Level>(() => (queue[0] ? startLevel(queue[0].leitner_box) : 0))
+  const [phase, setPhase] = useState<Phase>("practice")
+  const [misses, setMisses] = useState(0)
+  const [typed, setTyped] = useState("")
+  const [result, setResult] = useState<RecitationResult | null>(null)
+  const [updates, setUpdates] = useState<Record<string, Partial<TextPassage>>>({})
+  const [done, setDone] = useState(queue.length === 0)
+
+  const passage = queue[index]
+  const tokens = useMemo(
+    () => (passage ? maskPassage(passage.content, level, passage.position) : []),
+    [passage, level],
+  )
+
+  const mastery = useMemo(
+    () => textMastery(allPassages.map((p) => ({ ...p, ...updates[p.id] }))),
+    [allPassages, updates],
+  )
+
+  function speak() {
+    if (!passage || typeof window === "undefined" || !("speechSynthesis" in window)) return
+    window.speechSynthesis.cancel()
+    const u = new SpeechSynthesisUtterance(passage.content)
+    u.lang = locale === "fr" ? "fr-FR" : "en-US"
+    u.rate = 0.95
+    window.speechSynthesis.speak(u)
+  }
+
+  function resetStep(nextLevel: Level) {
+    setLevel(nextLevel)
+    setPhase("practice")
+    setTyped("")
+    setResult(null)
+  }
+
+  async function finishPassage(success: boolean) {
+    const now = new Date()
+    const newBox = success ? Math.min(passage.leitner_box + 1, 7) : 1
+    const next = success ? nextReviewAt(newBox, daysLeft, now) : new Date(now.getTime() + DAY_MS)
+    const patch = {
+      leitner_box: newBox,
+      next_review_at: next.toISOString(),
+      last_reviewed_at: now.toISOString(),
+      review_count: passage.review_count + 1,
+      correct_count: passage.correct_count + (success ? 1 : 0),
+    }
+    setUpdates((u) => ({ ...u, [passage.id]: patch }))
+    const { error } = await createClient().from("text_passages").update(patch).eq("id", passage.id)
+    if (error) toast.error(t.saveError)
+
+    const nextIndex = index + 1
+    if (nextIndex >= queue.length) {
+      setDone(true)
+      return
+    }
+    setIndex(nextIndex)
+    setMisses(0)
+    resetStep(startLevel(queue[nextIndex].leitner_box))
+  }
+
+  function succeedLevel() {
+    if (level < 3) resetStep((level + 1) as Level)
+    else void finishPassage(misses === 0)
+  }
+
+  function missLevel() {
+    const m = misses + 1
+    setMisses(m)
+    if (m >= MAX_MISSES) {
+      void finishPassage(false)
+      return
+    }
+    resetStep(Math.max(0, level - 1) as Level)
+  }
+
+  function check() {
+    const r = compareRecitation(passage.content, typed)
+    setResult(r)
+    setPhase("graded")
+  }
+
+  async function share() {
+    const d = daysLeft !== null && daysLeft > 0 ? t.daysLeft.replace("{n}", String(daysLeft)) : ""
+    const text = t.shareText.replace("{p}", String(mastery)).replace("{t}", title).replace("{d}", d).trim()
+    try {
+      if (navigator.share) {
+        await navigator.share({ text, url: window.location.origin })
+      } else {
+        await navigator.clipboard.writeText(`${text} ${window.location.origin}`)
+        toast.success(t.shareCopied)
+      }
+    } catch {
+      // Share sheet closed
+    }
+  }
+
+  if (done) {
+    return (
+      <div className="mx-auto max-w-xl space-y-6 py-6 text-center">
+        <div className="text-5xl">🎭</div>
+        <h1 className="text-3xl font-bold">{t.doneTitle}</h1>
+        <p className="text-muted-foreground">{t.doneBody.replace("{n}", String(Object.keys(updates).length))}</p>
+        <div className="rounded-2xl border border-border bg-white p-6 text-left shadow-sm">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-lg font-semibold">{t.mastery.replace("{n}", String(mastery))}</p>
+            <Countdown daysLeft={daysLeft} labels={t} />
+          </div>
+          <MasteryBar value={mastery} className="mt-3" />
+        </div>
+        <div className="flex flex-wrap justify-center gap-3">
+          <Button variant="outline" className="gap-2" onClick={share}>
+            <Share2 className="h-4 w-4" />
+            {t.share}
+          </Button>
+          <Button asChild>
+            <Link href={`/dashboard/par-coeur/${textId}`}>{t.backToText}</Link>
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
+  const passed = result ? result.accuracy >= PASS_ACCURACY : false
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-5">
+      <div className="flex items-center justify-between gap-3">
+        <Link href={`/dashboard/par-coeur/${textId}`} className="truncate text-sm text-muted-foreground hover:text-foreground">
+          {title}
+        </Link>
+        <Countdown daysLeft={daysLeft} labels={t} />
+      </div>
+
+      <div className="flex items-center gap-3">
+        <span className="shrink-0 text-sm font-medium text-muted-foreground">
+          {t.passageOf.replace("{i}", String(index + 1)).replace("{n}", String(queue.length))}
+        </span>
+        <div className="h-1.5 w-full rounded-full bg-slate-100">
+          <div className="h-full rounded-full bg-indigo-500 transition-all" style={{ width: `${(index / queue.length) * 100}%` }} />
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-border bg-white p-5 sm:p-7 shadow-sm">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-bold text-indigo-700">{t.levels[level]}</p>
+            <p className="text-sm text-muted-foreground">{t.levelHint[level]}</p>
+          </div>
+          <div className="flex gap-1" aria-hidden>
+            {[0, 1, 2, 3].map((l) => (
+              <span key={l} className={`h-2 w-6 rounded-full ${l <= level ? "bg-indigo-500" : "bg-slate-200"}`} />
+            ))}
+          </div>
+        </div>
+
+        {/* The passage, masked for the level, or revealed */}
+        {phase === "graded" && result ? (
+          <p className="whitespace-pre-line text-lg sm:text-xl leading-relaxed">
+            {result.expected.map((w, i) => (
+              <span key={i} className={w.ok ? "text-emerald-700" : "rounded bg-rose-100 px-0.5 font-semibold text-rose-700"}>
+                {w.word}{" "}
+              </span>
+            ))}
+          </p>
+        ) : phase === "revealed" || level === 0 ? (
+          <p className="whitespace-pre-line text-lg sm:text-xl leading-relaxed text-slate-800">{passage.content}</p>
+        ) : level === 3 ? (
+          <Textarea
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            placeholder={t.typeHere}
+            className="min-h-[140px] text-base leading-relaxed"
+            autoFocus
+          />
+        ) : (
+          <p className="whitespace-pre-line text-lg sm:text-xl leading-relaxed text-slate-800">
+            {tokens.map((tok, i) =>
+              tok.isWord && tok.hidden ? (
+                <span key={i} className="text-indigo-400 tracking-wider">{tok.shown}</span>
+              ) : (
+                <span key={i}>{tok.shown}</span>
+              ),
+            )}
+          </p>
+        )}
+
+        {phase === "graded" && result && (
+          <p className={`mt-4 font-semibold ${passed ? "text-emerald-700" : "text-rose-700"}`}>
+            {t.accuracy.replace("{n}", String(Math.round(result.accuracy * 100)))} · {passed ? t.passed : t.failed}
+          </p>
+        )}
+      </div>
+
+      {/* Actions */}
+      <div className="flex flex-wrap justify-center gap-3">
+        {level === 0 && (
+          <>
+            <Button variant="outline" size="lg" className="gap-2" onClick={speak}>
+              <Volume2 className="h-4 w-4" />
+              {t.listen}
+            </Button>
+            <Button size="lg" className="gap-2" onClick={succeedLevel}>
+              <Check className="h-4 w-4" />
+              {t.readDone}
+            </Button>
+          </>
+        )}
+
+        {(level === 1 || level === 2) && phase === "practice" && (
+          <Button size="lg" variant="outline" className="gap-2" onClick={() => setPhase("revealed")}>
+            <Eye className="h-4 w-4" />
+            {t.reveal}
+          </Button>
+        )}
+
+        {level === 3 && phase === "practice" && (
+          <>
+            <Button size="lg" variant="outline" className="gap-2" onClick={() => setPhase("revealed")}>
+              <Eye className="h-4 w-4" />
+              {t.selfCheck}
+            </Button>
+            <Button size="lg" disabled={!typed.trim()} onClick={check}>
+              {t.check}
+            </Button>
+          </>
+        )}
+
+        {level > 0 && phase === "revealed" && (
+          <>
+            <Button size="lg" variant="outline" className="gap-2 border-rose-200 text-rose-700 hover:bg-rose-50" onClick={missLevel}>
+              <X className="h-4 w-4" />
+              {t.missedIt}
+            </Button>
+            <Button size="lg" className="gap-2 bg-emerald-600 hover:bg-emerald-700" onClick={succeedLevel}>
+              <Check className="h-4 w-4" />
+              {t.knewIt}
+            </Button>
+          </>
+        )}
+
+        {phase === "graded" && result && (
+          <Button size="lg" onClick={passed ? succeedLevel : missLevel}>
+            {t.next}
+          </Button>
+        )}
+      </div>
+    </div>
+  )
+}
