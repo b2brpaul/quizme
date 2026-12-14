@@ -42,8 +42,9 @@ export default function PrivacyPage() {
           <h2 className="text-xl font-bold">AI grading</h2>
           <p className="text-slate-600 leading-relaxed text-sm">
             When you use AI grading, the card&apos;s expected answer and your typed answer
-            are sent over an encrypted connection to our AI provider (Mistral AI,
-            api.mistral.ai) solely to produce a grading result. The answer text is not
+            are sent over an encrypted connection to our AI provider (Anthropic,
+            api.anthropic.com, United States) solely to produce a grading result. The
+            same applies to the study text you paste for AI card generation. The answer text is not
             used for any other purpose. If you prefer not to send an answer to the AI
             provider, you can self-evaluate instead: self-evaluation never sends your
             answer to the AI.
@@ -73,7 +74,7 @@ export default function PrivacyPage() {
             We do not sell your personal data and we run no third-party advertising or
             tracking. The only external processors involved in running the service are
             our hosting and database provider (Vercel, Supabase) and, when you use AI
-            grading, our AI provider (Mistral AI).
+            grading, our AI provider (Anthropic).
           </p>
         </section>
 

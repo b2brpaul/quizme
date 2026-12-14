@@ -1,0 +1,61 @@
+// Single AI provider layer — Anthropic Claude API.
+// Every AI call in the app goes through `generateJson`, so switching model or
+// provider later means touching this file only.
+//
+// Model: Claude Haiku 5.5 by default (cheapest Claude model). Override with
+// ANTHROPIC_MODEL. Structured outputs guarantee the JSON shape; zod re-checks it.
+
+import Anthropic from "@anthropic-ai/sdk"
+import { z } from "zod"
+
+export const DEFAULT_MODEL = "claude-haiku-5-5"
+
+let client: Anthropic | null = null
+
+function getClient(): Anthropic {
+  if (!client) client = new Anthropic() // reads ANTHROPIC_API_KEY
+  return client
+}
+
+export function isAiConfigured(): boolean {
+  return Boolean(process.env.ANTHROPIC_API_KEY)
+}
+
+type Effort = "low" | "medium" | "high"
+
+export async function generateJson<T>(opts: {
+  system: string
+  user: string
+  schema: z.ZodType<T>
+  jsonSchema: Record<string, unknown>
+  maxTokens: number
+  effort?: Effort
+}): Promise<T> {
+  const response = await getClient().messages.create({
+    model: process.env.ANTHROPIC_MODEL || DEFAULT_MODEL,
+    max_tokens: opts.maxTokens,
+    system: opts.system,
+    messages: [{ role: "user", content: opts.user }],
+    output_config: {
+      effort: opts.effort ?? "low",
+      format: { type: "json_schema", schema: opts.jsonSchema },
+    },
+  })
+
+  if (response.stop_reason === "refusal") {
+    throw new Error("AI refused the request")
+  }
+  if (response.stop_reason === "max_tokens") {
+    throw new Error("AI response truncated")
+  }
+
+  const text = response.content
+    .filter((b): b is Anthropic.TextBlock => b.type === "text")
+    .map((b) => b.text)
+    .join("")
+  if (!text) throw new Error("Empty AI response")
+
+  const parsed = opts.schema.safeParse(JSON.parse(text))
+  if (!parsed.success) throw new Error("Unexpected JSON shape from AI")
+  return parsed.data
+}
