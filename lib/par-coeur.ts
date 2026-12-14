@@ -312,3 +312,114 @@ export function planDose<T extends PassageState & { position: number }>(
   const fresh = unseen.slice(0, newPerDay(unseen.length, daysLeft))
   return { review, fresh }
 }
+
+// ------------------------------------------------------------------
+// Theatre: script parsing, roles, cues
+// ------------------------------------------------------------------
+
+export interface ScriptLine {
+  /** Character name, or "" for a stage direction. */
+  speaker: string
+  text: string
+}
+
+const NAME = "[\\p{Lu}][\\p{Lu}\\p{M}' .\\-]{0,40}?"
+const UPPER_WITH_TEXT = new RegExp(`^(${NAME})\\s*[:.]\\s+(.+)$`, "u")
+const ANY_WITH_COLON = /^([\p{L}][\p{L}\p{M}' .\-]{0,30}?)\s*:\s*(.+)$/u
+const UPPER_ALONE = new RegExp(`^(${NAME})\\s*[:.]?$`, "u")
+
+function cleanName(name: string): string {
+  return name.replace(/[.\s]+$/, "").trim().toUpperCase()
+}
+
+function isUpperName(s: string): boolean {
+  const letters = s.replace(/[^\p{L}]/gu, "")
+  return letters.length >= 2 && letters === letters.toUpperCase()
+}
+
+/**
+ * Parse a play written as "NAME : line", "NAME. line" or a NAME alone on
+ * its line followed by the speech. Lines in parentheses are stage directions.
+ */
+export function parseScript(text: string): ScriptLine[] {
+  const out: ScriptLine[] = []
+  let current: ScriptLine | null = null
+  const push = (l: ScriptLine) => {
+    out.push(l)
+    current = l.speaker ? l : null
+  }
+  for (const raw of text.replace(/\r\n?/g, "\n").split("\n")) {
+    const line = raw.trim()
+    if (!line) continue
+    if (/^[([].*[)\]]$/.test(line)) {
+      out.push({ speaker: "", text: line.replace(/^[([]\s*|\s*[)\]]$/g, "") })
+      continue
+    }
+    let m = line.match(UPPER_WITH_TEXT)
+    if (m && isUpperName(m[1])) {
+      push({ speaker: cleanName(m[1]), text: m[2].trim() })
+      continue
+    }
+    m = line.match(UPPER_ALONE)
+    if (m && isUpperName(m[1]) && m[1].replace(/[^\p{L}]/gu, "").length <= 30) {
+      push({ speaker: cleanName(m[1]), text: "" })
+      continue
+    }
+    m = line.match(ANY_WITH_COLON)
+    if (m && m[1].split(/\s+/).length <= 3) {
+      push({ speaker: cleanName(m[1]), text: m[2].trim() })
+      continue
+    }
+    const cur = current as ScriptLine | null
+    if (cur) {
+      cur.text = cur.text ? `${cur.text}\n${line}` : line
+    } else {
+      out.push({ speaker: "", text: line })
+    }
+  }
+  return out.filter((l) => l.text.trim())
+}
+
+/** Characters by number of lines, most talkative first. */
+export function listCharacters(lines: ScriptLine[]): string[] {
+  const counts = new Map<string, number>()
+  for (const l of lines) if (l.speaker) counts.set(l.speaker, (counts.get(l.speaker) ?? 0) + 1)
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name)
+}
+
+/** Render a script back to editable text ("NAME : line"). */
+export function scriptToText(lines: ScriptLine[]): string {
+  return lines
+    .map((l) => (l.speaker ? `${l.speaker} : ${l.text}` : `(${l.text})`))
+    .join("\n\n")
+}
+
+export interface TheatrePassage {
+  content: string
+  cue: string | null
+  cue_speaker: string | null
+}
+
+/**
+ * The character's lines become passages; each one carries its cue
+ * (the line spoken just before). Long speeches are split, and the
+ * following chunks get the previous chunk as cue.
+ */
+export function buildTheatrePassages(lines: ScriptLine[], character: string): TheatrePassage[] {
+  const out: TheatrePassage[] = []
+  let prev: ScriptLine | null = null
+  for (const l of lines) {
+    if (l.speaker === character) {
+      const chunks = splitPassages(l.text)
+      chunks.forEach((chunk, i) => {
+        out.push(
+          i === 0
+            ? { content: chunk, cue: prev?.text ?? null, cue_speaker: prev?.speaker || null }
+            : { content: chunk, cue: chunks[i - 1], cue_speaker: character },
+        )
+      })
+    }
+    if (l.speaker) prev = l
+  }
+  return out
+}

@@ -3,12 +3,13 @@
 import { useMemo, useState } from "react"
 import Link from "next/link"
 import { toast } from "sonner"
-import { Check, Eye, Share2, Volume2, X } from "lucide-react"
+import { Check, Eye, Mic, Share2, Square, Volume2, X } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { useI18n } from "@/components/i18n/locale-provider"
 import { Countdown, MasteryBar } from "@/components/par-coeur/countdown"
+import { speak, stopSpeaking, useRecognition } from "@/components/par-coeur/speech"
 import {
   compareRecitation,
   maskPassage,
@@ -57,16 +58,28 @@ export function DoseSession({ textId, title, daysLeft, queue, allPassages }: Pro
     [allPassages, updates],
   )
 
-  function speak() {
-    if (!passage || typeof window === "undefined" || !("speechSynthesis" in window)) return
-    window.speechSynthesis.cancel()
-    const u = new SpeechSynthesisUtterance(passage.content)
-    u.lang = locale === "fr" ? "fr-FR" : "en-US"
-    u.rate = 0.95
-    window.speechSynthesis.speak(u)
+  const mic = useRecognition(locale, setTyped)
+
+  function listen() {
+    if (passage) speak(passage.content, locale)
+  }
+
+  function listenCue() {
+    if (passage?.cue) speak(passage.cue, locale)
+  }
+
+  function toggleMic() {
+    if (mic.listening) {
+      mic.stop()
+      return
+    }
+    if (!mic.start()) toast.error(t.micUnsupported)
   }
 
   function resetStep(nextLevel: Level) {
+    stopSpeaking()
+    mic.stop()
+    mic.reset()
     setLevel(nextLevel)
     setPhase("practice")
     setTyped("")
@@ -114,6 +127,7 @@ export function DoseSession({ textId, title, daysLeft, queue, allPassages }: Pro
   }
 
   function check() {
+    mic.stop()
     const r = compareRecitation(passage.content, typed)
     setResult(r)
     setPhase("graded")
@@ -180,6 +194,21 @@ export function DoseSession({ textId, title, daysLeft, queue, allPassages }: Pro
         </div>
       </div>
 
+      {passage.cue && (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs font-bold uppercase tracking-wide text-amber-800">
+              {passage.cue_speaker ? t.cueFrom.replace("{name}", passage.cue_speaker) : t.cueBefore}
+            </p>
+            <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-amber-800" onClick={listenCue}>
+              <Volume2 className="h-4 w-4" />
+              {t.listenCue}
+            </Button>
+          </div>
+          <p className="mt-1 line-clamp-4 whitespace-pre-line text-sm italic text-amber-900">{passage.cue}</p>
+        </div>
+      )}
+
       <div className="rounded-2xl border border-border bg-white p-5 sm:p-7 shadow-sm">
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
@@ -205,13 +234,25 @@ export function DoseSession({ textId, title, daysLeft, queue, allPassages }: Pro
         ) : phase === "revealed" || level === 0 ? (
           <p className="whitespace-pre-line text-lg sm:text-xl leading-relaxed text-slate-800">{passage.content}</p>
         ) : level === 3 ? (
-          <Textarea
-            value={typed}
-            onChange={(e) => setTyped(e.target.value)}
-            placeholder={t.typeHere}
-            className="min-h-[140px] text-base leading-relaxed"
-            autoFocus
-          />
+          <div className="space-y-2">
+            <Textarea
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              placeholder={mic.listening ? t.micListening : t.typeHere}
+              className="min-h-[140px] text-base leading-relaxed"
+            />
+            {mic.supported && (
+              <Button
+                type="button"
+                variant={mic.listening ? "destructive" : "secondary"}
+                className="w-full gap-2"
+                onClick={toggleMic}
+              >
+                {mic.listening ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                {mic.listening ? t.micStop : t.mic}
+              </Button>
+            )}
+          </div>
         ) : (
           <p className="whitespace-pre-line text-lg sm:text-xl leading-relaxed text-slate-800">
             {tokens.map((tok, i) =>
@@ -235,7 +276,7 @@ export function DoseSession({ textId, title, daysLeft, queue, allPassages }: Pro
       <div className="flex flex-wrap justify-center gap-3">
         {level === 0 && (
           <>
-            <Button variant="outline" size="lg" className="gap-2" onClick={speak}>
+            <Button variant="outline" size="lg" className="gap-2" onClick={listen}>
               <Volume2 className="h-4 w-4" />
               {t.listen}
             </Button>

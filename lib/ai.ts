@@ -25,17 +25,21 @@ type Effort = "low" | "medium" | "high"
 
 export async function generateJson<T>(opts: {
   system: string
-  user: string
+  /** Text, or content blocks (images, PDF documents, text) for vision/document input. */
+  user: string | Anthropic.ContentBlockParam[]
   schema: z.ZodType<T>
   jsonSchema: Record<string, unknown>
   maxTokens: number
   effort?: Effort
+  /** false = no thinking (plain transcription tasks: faster, cheaper). */
+  thinking?: boolean
 }): Promise<T> {
   const response = await getClient().messages.create({
     model: process.env.ANTHROPIC_MODEL || DEFAULT_MODEL,
     max_tokens: opts.maxTokens,
     system: opts.system,
     messages: [{ role: "user", content: opts.user }],
+    ...(opts.thinking === false ? { thinking: { type: "disabled" as const } } : {}),
     output_config: {
       effort: opts.effort ?? "low",
       format: { type: "json_schema", schema: opts.jsonSchema },
