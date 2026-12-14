@@ -1,0 +1,97 @@
+import Link from "next/link"
+import { notFound } from "next/navigation"
+import { ArrowLeft, Play } from "lucide-react"
+import { createClient } from "@/lib/supabase/server"
+import { getI18n } from "@/lib/i18n/server"
+import { Button } from "@/components/ui/button"
+import { Countdown, MasteryBar } from "@/components/par-coeur/countdown"
+import { DeleteTextButton } from "@/components/par-coeur/delete-text-button"
+import { daysUntil, planDose, textMastery } from "@/lib/par-coeur"
+import { stageOf, type Stage } from "@/lib/memory"
+import type { LearnText, TextPassage } from "@/types"
+
+const STAGE_DOT: Record<Stage, string> = {
+  new: "bg-slate-300",
+  fragile: "bg-rose-400",
+  growing: "bg-amber-400",
+  solid: "bg-emerald-500",
+  engraved: "bg-indigo-600",
+}
+
+export default async function TextPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params
+  const supabase = await createClient()
+  const { dict } = await getI18n()
+  const t = dict.parCoeur
+
+  const [textRes, passagesRes] = await Promise.all([
+    supabase.from("texts").select("*").eq("id", id).maybeSingle(),
+    supabase.from("text_passages").select("*").eq("text_id", id).order("position", { ascending: true }),
+  ])
+  const text = textRes.data as LearnText | null
+  if (!text) notFound()
+  const passages = (passagesRes.data ?? []) as TextPassage[]
+
+  const now = new Date()
+  const daysLeft = daysUntil(text.target_date, now)
+  const mastery = textMastery(passages, now)
+  const plan = planDose(passages, text.target_date, now)
+  const todo = plan.review.length + plan.fresh.length
+  const unseen = passages.filter((p) => p.leitner_box === 0).length
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <Link href="/dashboard/par-coeur" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="h-4 w-4" />
+        {t.back}
+      </Link>
+
+      <div className="rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 p-6 text-white shadow-lg">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-wide text-indigo-200">{t.kinds[text.kind]}</p>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{text.title}</h1>
+          </div>
+          <Countdown daysLeft={daysLeft} labels={t} className="bg-white/95 text-indigo-700" />
+        </div>
+        <p className="mt-6 text-3xl sm:text-4xl font-extrabold">{t.mastery.replace("{n}", String(mastery))}</p>
+        <MasteryBar value={mastery} className="mt-3 bg-white/20" />
+        <div className="mt-6 flex flex-wrap gap-3">
+          {todo > 0 ? (
+            <Button asChild size="lg" variant="secondary" className="gap-2 font-semibold">
+              <Link href={`/dashboard/par-coeur/${text.id}/dose`}>
+                <Play className="h-4 w-4" />
+                {t.startDose.replace("{n}", String(todo))}
+              </Link>
+            </Button>
+          ) : (
+            <>
+              <p className="self-center font-medium">{t.doseDoneToday}</p>
+              {unseen > 0 && (
+                <Button asChild size="sm" variant="secondary">
+                  <Link href={`/dashboard/par-coeur/${text.id}/dose?ahead=1`}>{t.learnAhead}</Link>
+                </Button>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">
+          {t.allPassages} <span className="text-muted-foreground font-normal">({passages.length})</span>
+        </h2>
+        <ol className="space-y-2">
+          {passages.map((p) => (
+            <li key={p.id} className="flex gap-3 rounded-xl border border-border bg-white p-3">
+              <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${STAGE_DOT[stageOf(p.leitner_box)]}`} title={dict.memory.stages[stageOf(p.leitner_box)]} />
+              <p className="whitespace-pre-line text-sm leading-relaxed text-slate-700">{p.content}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <DeleteTextButton textId={text.id} />
+    </div>
+  )
+}

@@ -1,0 +1,314 @@
+// Mode Par cœur: learn one text word for word before a dated day J.
+// Pure functions, no I/O: testable with `node --experimental-strip-types`.
+//
+// A text is split into short passages. Each passage is a Leitner "card"
+// whose expected answer is exact, practised through 4 levels of
+// progressive erasure: read → 1 word in 4 hidden → first letters → blank page.
+
+import { LEITNER_INTERVAL_DAYS, recallProbability } from "./memory.ts"
+
+const DAY_MS = 86_400_000
+
+/** Target size of a passage, in words. Short enough to recite in one breath. */
+export const PASSAGE_TARGET_WORDS = 30
+export const PASSAGE_MAX_WORDS = 45
+
+/** Minimum new passages introduced per day, so the start never feels empty. */
+export const MIN_NEW_PER_DAY = 2
+
+/** Recitation accuracy needed to pass the blank-page level. */
+export const PASS_ACCURACY = 0.9
+
+export type Level = 0 | 1 | 2 | 3
+export const LEVELS: Level[] = [0, 1, 2, 3]
+
+export interface PassageState {
+  leitner_box: number
+  next_review_at: string | null
+  last_reviewed_at: string | null
+}
+
+// ------------------------------------------------------------------
+// Splitting
+// ------------------------------------------------------------------
+
+function wordCount(s: string): number {
+  return s.split(/\s+/).filter(Boolean).length
+}
+
+/** Split a paragraph into sentences, keeping the punctuation. */
+function sentences(paragraph: string): string[] {
+  const parts = paragraph.match(/[^.!?…]+(?:[.!?…]+["»”’)]*\s*|$)/g) ?? [paragraph]
+  return parts.map((s) => s.trim()).filter(Boolean)
+}
+
+/** Hard-split an over-long sentence on commas/semicolons, then on words. */
+function splitLong(sentence: string): string[] {
+  if (wordCount(sentence) <= PASSAGE_MAX_WORDS) return [sentence]
+  const out: string[] = []
+  let cur = ""
+  for (const chunk of sentence.split(/(?<=[,;:])\s+/)) {
+    const next = cur ? `${cur} ${chunk}` : chunk
+    if (cur && wordCount(next) > PASSAGE_TARGET_WORDS) {
+      out.push(cur)
+      cur = chunk
+    } else {
+      cur = next
+    }
+  }
+  if (cur) out.push(cur)
+  // A single chunk can still be too long (no punctuation): cut on words.
+  return out.flatMap((p) => {
+    const words = p.split(/\s+/).filter(Boolean)
+    if (words.length <= PASSAGE_MAX_WORDS) return [p]
+    const res: string[] = []
+    for (let i = 0; i < words.length; i += PASSAGE_TARGET_WORDS) {
+      res.push(words.slice(i, i + PASSAGE_TARGET_WORDS).join(" "))
+    }
+    return res
+  })
+}
+
+/**
+ * Split a text into passages: paragraphs first (blank lines), then
+ * sentences grouped up to ~30 words. Line breaks inside a paragraph
+ * (verse, dialogue) are kept.
+ */
+export function splitPassages(text: string): string[] {
+  const normalized = text.replace(/\r\n?/g, "\n").trim()
+  if (!normalized) return []
+  const paragraphs = normalized.split(/\n\s*\n+/).map((p) => p.trim()).filter(Boolean)
+  const passages: string[] = []
+
+  for (const para of paragraphs) {
+    // Verse or dialogue: group whole lines.
+    const lines = para.split("\n").map((l) => l.trim()).filter(Boolean)
+    if (lines.length > 1) {
+      let cur: string[] = []
+      for (const line of lines) {
+        if (cur.length && wordCount([...cur, line].join(" ")) > PASSAGE_TARGET_WORDS) {
+          passages.push(cur.join("\n"))
+          cur = []
+        }
+        if (wordCount(line) > PASSAGE_MAX_WORDS) {
+          passages.push(...splitLong(line))
+        } else {
+          cur.push(line)
+        }
+      }
+      if (cur.length) passages.push(cur.join("\n"))
+      continue
+    }
+
+    // Prose: group sentences.
+    let cur = ""
+    for (const s of sentences(para).flatMap(splitLong)) {
+      const next = cur ? `${cur} ${s}` : s
+      if (cur && wordCount(next) > PASSAGE_TARGET_WORDS) {
+        passages.push(cur)
+        cur = s
+      } else {
+        cur = next
+      }
+    }
+    if (cur) passages.push(cur)
+  }
+  return passages
+}
+
+// ------------------------------------------------------------------
+// Masking
+// ------------------------------------------------------------------
+
+export interface Token {
+  /** The word or the separator, exactly as written. */
+  text: string
+  isWord: boolean
+  /** What to display at this level. */
+  shown: string
+  hidden: boolean
+}
+
+const WORD_RE = /[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu
+
+/**
+ * Tokenize a passage and mask it for a level.
+ * 0: full text · 1: one word in four hidden · 2: first letter only · 3: blank.
+ */
+export function maskPassage(passage: string, level: Level, seed = 0): Token[] {
+  const tokens: Token[] = []
+  let last = 0
+  let wordIndex = 0
+  for (const m of passage.matchAll(WORD_RE)) {
+    const start = m.index ?? 0
+    if (start > last) {
+      const sep = passage.slice(last, start)
+      tokens.push({ text: sep, isWord: false, shown: level === 3 ? sep.replace(/[^\n]/g, "") || " " : sep, hidden: false })
+    }
+    const word = m[0]
+    let shown = word
+    let hidden = false
+    if (level === 1 && (wordIndex + seed) % 4 === 3) {
+      shown = "_".repeat(Math.max(3, word.length))
+      hidden = true
+    } else if (level === 2) {
+      shown = word[0] + "_".repeat(Math.max(0, word.length - 1))
+      hidden = word.length > 1
+    } else if (level === 3) {
+      shown = ""
+      hidden = true
+    }
+    tokens.push({ text: word, isWord: true, shown, hidden })
+    wordIndex++
+    last = start + word.length
+  }
+  if (last < passage.length) {
+    const sep = passage.slice(last)
+    tokens.push({ text: sep, isWord: false, shown: level === 3 ? "" : sep, hidden: false })
+  }
+  return tokens
+}
+
+// ------------------------------------------------------------------
+// Recitation check
+// ------------------------------------------------------------------
+
+export function normalizeWord(w: string): string {
+  return w
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/[’]/g, "'")
+    .replace(/[^\p{L}\p{N}']/gu, "")
+}
+
+export function words(s: string): string[] {
+  return (s.match(WORD_RE) ?? []).map((w) => w)
+}
+
+export interface RecitationResult {
+  /** Share of expected words recited in the right order (0-1). */
+  accuracy: number
+  /** Each expected word, with whether it was found. */
+  expected: { word: string; ok: boolean }[]
+  /** Recited words that are not in the text (added or changed). */
+  extra: number
+}
+
+/**
+ * Compare a recitation with the expected passage, word by word, ignoring
+ * case, accents and punctuation (longest common subsequence).
+ */
+export function compareRecitation(expectedText: string, given: string): RecitationResult {
+  const exp = words(expectedText)
+  const giv = words(given)
+  const a = exp.map(normalizeWord)
+  const b = giv.map(normalizeWord)
+  const n = a.length
+  const m = b.length
+  const dp: number[][] = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0))
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) {
+      dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1])
+    }
+  }
+  const ok = new Array(n).fill(false)
+  let i = 0
+  let j = 0
+  while (i < n && j < m) {
+    if (a[i] === b[j]) {
+      ok[i] = true
+      i++
+      j++
+    } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+      i++
+    } else {
+      j++
+    }
+  }
+  const matched = dp[0][0]
+  return {
+    accuracy: n === 0 ? 1 : matched / n,
+    expected: exp.map((word, k) => ({ word, ok: ok[k] })),
+    extra: m - matched,
+  }
+}
+
+// ------------------------------------------------------------------
+// Scheduling towards day J
+// ------------------------------------------------------------------
+
+/** Whole days from `now` (local calendar day) to the target date (YYYY-MM-DD). */
+export function daysUntil(targetDate: string | null, now: Date = new Date()): number | null {
+  if (!targetDate) return null
+  const [y, mo, d] = targetDate.split("-").map(Number)
+  const target = Date.UTC(y, mo - 1, d)
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
+  return Math.round((target - today) / DAY_MS)
+}
+
+/**
+ * New passages to introduce today so that everything has been seen
+ * two days before J (one day of margin plus the full rehearsal).
+ */
+export function newPerDay(remainingNew: number, daysLeft: number | null): number {
+  if (remainingNew <= 0) return 0
+  if (daysLeft === null) return Math.min(remainingNew, Math.max(MIN_NEW_PER_DAY, 3))
+  const learningDays = Math.max(1, daysLeft - 1)
+  return Math.min(remainingNew, Math.max(MIN_NEW_PER_DAY, Math.ceil(remainingNew / learningDays)))
+}
+
+/** Level a passage starts at in a Dose, from its Leitner box. */
+export function startLevel(box: number): Level {
+  if (box <= 0) return 0
+  if (box <= 2) return 2
+  return 3
+}
+
+/**
+ * Next review after a success. Uses the Leitner interval of the new box,
+ * capped so that a passage is always seen again before day J.
+ */
+export function nextReviewAt(newBox: number, daysLeft: number | null, now: Date = new Date()): Date {
+  let days = LEITNER_INTERVAL_DAYS[newBox] ?? 1
+  if (daysLeft !== null && daysLeft > 1) days = Math.min(days, daysLeft - 1)
+  days = Math.max(1, days)
+  return new Date(now.getTime() + days * DAY_MS)
+}
+
+/** Confidence cap per box: a passage seen once is not "known" yet. */
+const BOX_CAP: Record<number, number> = { 0: 0, 1: 0.5, 2: 0.75 }
+
+/** "Je connais 87 % de mon texte": mean of capped recall over passages, 0-100. */
+export function textMastery(passages: PassageState[], now: Date = new Date()): number {
+  if (passages.length === 0) return 0
+  let sum = 0
+  for (const p of passages) {
+    const r = recallProbability(p, now)
+    sum += Math.min(r, BOX_CAP[p.leitner_box] ?? 1)
+  }
+  return Math.round((sum / passages.length) * 100)
+}
+
+export interface DosePlan<T> {
+  review: T[]
+  fresh: T[]
+}
+
+/**
+ * Today's Dose for one text: due passages (most overdue first) plus
+ * the new passages scheduled for today, in text order.
+ */
+export function planDose<T extends PassageState & { position: number }>(
+  passages: T[],
+  targetDate: string | null,
+  now: Date = new Date(),
+): DosePlan<T> {
+  const daysLeft = daysUntil(targetDate, now)
+  const review = passages
+    .filter((p) => p.leitner_box > 0 && p.next_review_at && new Date(p.next_review_at) <= now)
+    .sort((x, y) => new Date(x.next_review_at!).getTime() - new Date(y.next_review_at!).getTime())
+  const unseen = passages.filter((p) => p.leitner_box === 0).sort((x, y) => x.position - y.position)
+  const fresh = unseen.slice(0, newPerDay(unseen.length, daysLeft))
+  return { review, fresh }
+}
