@@ -87,16 +87,19 @@ export function NavTabs({ className = "" }: { className?: string }) {
   )
 }
 
-/** Mobile: fixed bottom tab bar (thumb reach, like a native app). */
+/**
+ * Mobile: floating tab bar. It sits above the iPhone home indicator
+ * (safe-area inset) instead of under it, with a solid pill on the active tab.
+ */
 export function BottomNav() {
   const items = useNavItems()
   const pathname = usePathname()
 
   return (
     <nav
-      className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 pb-[env(safe-area-inset-bottom)]"
+      className="md:hidden fixed inset-x-3 z-40 bottom-[max(0.75rem,env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]"
     >
-      <div className="grid grid-cols-4">
+      <div className="grid grid-cols-4 gap-1 rounded-2xl border border-slate-200/80 bg-white/95 p-1.5 shadow-[0_8px_30px_rgba(15,23,42,0.12)] backdrop-blur-md">
         {items.map((item) => {
           const isActive = item.match(pathname)
           const Icon = item.icon
@@ -106,18 +109,13 @@ export function BottomNav() {
               href={item.href}
               aria-current={isActive ? "page" : undefined}
               className={cn(
-                "flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-semibold transition-colors",
-                isActive ? "text-indigo-600" : "text-muted-foreground"
+                "flex flex-col items-center justify-center gap-0.5 rounded-xl py-2 text-[11px] font-semibold leading-tight transition-colors active:scale-95",
+                isActive
+                  ? "bg-indigo-600 text-white shadow-sm shadow-indigo-600/30"
+                  : "text-slate-500 hover:text-slate-900"
               )}
             >
-              <span
-                className={cn(
-                  "flex h-7 w-12 items-center justify-center rounded-full transition-colors",
-                  isActive && "bg-indigo-50"
-                )}
-              >
-                <Icon className="h-5 w-5" />
-              </span>
+              <Icon className="h-5 w-5" strokeWidth={isActive ? 2.25 : 2} />
               <span>{item.label}</span>
             </Link>
           )

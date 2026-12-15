@@ -23,6 +23,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const viewport: Viewport = {
   themeColor: "#4f46e5",
+  // Lets env(safe-area-inset-*) report the iPhone home-indicator area,
+  // so the mobile tab bar can sit above it.
+  viewportFit: "cover",
 }
 
 export default async function RootLayout({
