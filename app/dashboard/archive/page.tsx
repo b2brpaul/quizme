@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server"
 import { ArchivedCardList } from "@/components/knowledge/archived-card-list"
 import { Card } from "@/types"
+import { BackToCards } from "@/components/layout/back-to-cards"
 
 export default async function ArchivePage() {
   const supabase = await createClient()
@@ -17,5 +18,10 @@ export default async function ArchivePage() {
     .not("archived_at", "is", null)
     .order("archived_at", { ascending: false })
 
-  return <ArchivedCardList initialCards={(cards ?? []) as Card[]} />
+  return (
+    <div className="space-y-3">
+      <BackToCards />
+      <ArchivedCardList initialCards={(cards ?? []) as Card[]} />
+    </div>
+  )
 }

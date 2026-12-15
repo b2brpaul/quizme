@@ -45,7 +45,7 @@ export function FeedbackForm() {
         <CheckCircle className="mx-auto h-10 w-10 text-green-500" />
         <p className="mt-4 text-lg font-semibold">{F.thanks}</p>
         <Link
-          href="/dashboard/knowledge"
+          href="/dashboard"
           className="mt-6 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
         >
           {F.back}

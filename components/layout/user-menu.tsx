@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { createClient } from "@/lib/supabase/client"
 import { useRouter } from "next/navigation"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -11,16 +12,19 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { LogOut, User } from "lucide-react"
+import { Globe, LogOut, MessageSquare, Shield } from "lucide-react"
 import { useI18n } from "@/components/i18n/locale-provider"
+import { LocaleSwitcher } from "@/components/i18n/locale-switcher"
 import { NotificationToggle } from "@/components/pwa/notification-toggle"
 import { Profile } from "@/types"
 
 interface UserMenuProps {
   profile: Profile | null
+  isAdmin?: boolean
 }
 
-export function UserMenu({ profile }: UserMenuProps) {
+/** Single account menu: everything that is not a primary destination. */
+export function UserMenu({ profile, isAdmin = false }: UserMenuProps) {
   const router = useRouter()
   const supabase = createClient()
   const { dict } = useI18n()
@@ -38,7 +42,10 @@ export function UserMenu({ profile }: UserMenuProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button className="flex items-center gap-2 rounded-full hover:bg-accent px-2.5 py-1.5 sm:py-1 transition-colors">
+        <button
+          className="flex items-center gap-2 rounded-full hover:bg-accent p-1 sm:px-2.5 sm:py-1 transition-colors"
+          aria-label={profile?.first_name ?? dict.menu.user}
+        >
           <Avatar className="h-9 w-9 sm:h-8 sm:w-8">
             <AvatarImage
               src={profile?.avatar_url ?? undefined}
@@ -53,7 +60,7 @@ export function UserMenu({ profile }: UserMenuProps) {
           </span>
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-48">
+      <DropdownMenuContent align="end" className="w-60">
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col space-y-1">
             <p className="text-sm font-medium">{profile?.first_name}</p>
@@ -63,12 +70,28 @@ export function UserMenu({ profile }: UserMenuProps) {
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem disabled className="opacity-50">
-          <User className="mr-2 h-4 w-4" />
-          <span>{dict.menu.profile}</span>
+        <DropdownMenuItem asChild>
+          <Link href="/dashboard/feedback">
+            <MessageSquare className="mr-2 h-4 w-4" />
+            <span>{dict.menu.feedback}</span>
+          </Link>
         </DropdownMenuItem>
-        <DropdownMenuSeparator />
         <NotificationToggle />
+        <div className="flex items-center justify-between gap-2 px-2 py-1.5 text-sm">
+          <span className="flex items-center">
+            <Globe className="mr-2 h-4 w-4 text-muted-foreground" />
+            {dict.menu.language}
+          </span>
+          <LocaleSwitcher />
+        </div>
+        {isAdmin && (
+          <DropdownMenuItem asChild>
+            <Link href="/dashboard/admin">
+              <Shield className="mr-2 h-4 w-4" />
+              <span>{dict.menu.admin}</span>
+            </Link>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onSelect={() => {

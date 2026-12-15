@@ -3,11 +3,11 @@
 import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { useI18n } from "@/components/i18n/locale-provider"
-import { Brain, Layers, Zap, Trophy } from "lucide-react"
+import { Brain, Drama, Layers, Trophy } from "lucide-react"
 
 const TOUR_KEY = "quizme_tour_v1_done"
 
-const icons = [Brain, Layers, Zap, Trophy]
+const icons = [Brain, Drama, Layers, Trophy]
 
 const colors = [
   {
