@@ -130,5 +130,16 @@ t("scriptToText round-trips through parseScript", () => {
   assert.deepEqual(parseScript(scriptToText(lines)), lines);
 });
 
+t("parseScript reads dash and comma forms", () => {
+  const l = parseScript("HAMLET. – Être ou ne pas être.\nOPHÉLIE, à part. Mon seigneur…\nLE ROI — Assez !");
+  assert.deepEqual(l.map((x) => x.speaker), ["HAMLET", "OPHÉLIE", "LE ROI"]);
+  assert.equal(l[0].text, "Être ou ne pas être.");
+});
+
+t("parseScript: act and scene headings are not part of a speech", () => {
+  const l = parseScript("ROMÉO : Adieu.\nSCÈNE 2\nJULIETTE : Déjà ?");
+  assert.deepEqual(l.map((x) => [x.speaker, x.text]), [["ROMÉO", "Adieu."], ["", "SCÈNE 2"], ["JULIETTE", "Déjà ?"]]);
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
