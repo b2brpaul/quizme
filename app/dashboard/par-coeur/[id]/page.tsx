@@ -62,7 +62,7 @@ export default async function TextPage({ params }: { params: Promise<{ id: strin
         <div className="mt-6 flex flex-wrap gap-3">
           {todo > 0 ? (
             <Button asChild size="lg" variant="secondary" className="gap-2 font-semibold">
-              <Link href={`/dashboard/par-coeur/${text.id}/dose`}>
+              <Link href={`/dashboard/par-coeur/${text.id}/keep`}>
                 <Play className="h-4 w-4" />
                 {t.startDose.replace("{n}", String(todo))}
               </Link>
@@ -72,7 +72,7 @@ export default async function TextPage({ params }: { params: Promise<{ id: strin
               <p className="self-center font-medium">{t.doseDoneToday}</p>
               {unseen > 0 && (
                 <Button asChild size="sm" variant="secondary">
-                  <Link href={`/dashboard/par-coeur/${text.id}/dose?ahead=1`}>{t.learnAhead}</Link>
+                  <Link href={`/dashboard/par-coeur/${text.id}/keep?ahead=1`}>{t.learnAhead}</Link>
                 </Button>
               )}
             </>

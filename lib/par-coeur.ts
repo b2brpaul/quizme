@@ -258,7 +258,7 @@ export function newPerDay(remainingNew: number, daysLeft: number | null): number
   return Math.min(remainingNew, Math.max(MIN_NEW_PER_DAY, Math.ceil(remainingNew / learningDays)))
 }
 
-/** Level a passage starts at in a Dose, from its Leitner box. */
+/** Level a passage starts at in a Keep, from its Leitner box. */
 export function startLevel(box: number): Level {
   if (box <= 0) return 0
   if (box <= 2) return 2
@@ -296,7 +296,7 @@ export interface DosePlan<T> {
 }
 
 /**
- * Today's Dose for one text: due passages (most overdue first) plus
+ * Today's Keep for one text: due passages (most overdue first) plus
  * the new passages scheduled for today, in text order.
  */
 export function planDose<T extends PassageState & { position: number }>(

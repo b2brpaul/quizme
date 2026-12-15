@@ -274,7 +274,7 @@ export function NewTextForm() {
         await supabase.from("texts").delete().eq("id", text.id)
         throw pErr
       }
-      router.push(`/dashboard/par-coeur/${text.id}/dose`)
+      router.push(`/dashboard/par-coeur/${text.id}/keep`)
     } catch {
       toast.error(t.createError)
       setLoading(false)

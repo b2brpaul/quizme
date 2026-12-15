@@ -44,7 +44,7 @@ export default async function TrainPage() {
     return <EmptyState hasCards={true} />
   }
 
-  // La Dose: a short, finite session (most overdue first). The rest waits.
+  // A Keep: a short, finite session (most overdue first). The rest waits.
   const dose = dueCards.slice(0, DOSE_SIZE)
   const reviewDates = (historyRes.data ?? []).map((h) => h.reviewed_at as string)
   const today = new Date().toISOString().slice(0, 10)

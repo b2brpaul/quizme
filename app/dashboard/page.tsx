@@ -101,7 +101,7 @@ export default async function HomePage() {
                 {textTasks.map(({ text, todo }) => (
                   <TaskRow
                     key={text.id}
-                    href={`/dashboard/par-coeur/${text.id}/dose`}
+                    href={`/dashboard/par-coeur/${text.id}/keep`}
                     icon={<Drama className="h-5 w-5" />}
                     kicker={dict.parCoeur.kinds[text.kind]}
                     title={text.title}
