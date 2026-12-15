@@ -48,14 +48,14 @@ export function TrainingSession({
   const [newBox, setNewBox] = useState(0)
   const [sessionCorrect, setSessionCorrect] = useState(0)
   const [sessionIncorrect, setSessionIncorrect] = useState(0)
-  // New box per reviewed card, to recompute the Score Mémoire after the Dose
+  // New box per reviewed card, to recompute the Score Mémoire after the Keep
   const [reviewed, setReviewed] = useState<Record<string, number>>({})
 
   const supabase = createClient()
   const { dict } = useI18n()
   const currentCard = cards[currentIndex]
 
-  // Score Mémoire with this Dose's results applied (reviewed now, new box)
+  // Score Mémoire with this Keep's results applied (reviewed now, new box)
   const memoryAfter = useMemo(() => {
     const nowIso = new Date().toISOString()
     return memorySnapshot(

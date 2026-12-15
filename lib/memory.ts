@@ -1,4 +1,4 @@
-// Memory model behind the V2 "Score Mémoire" and "la Dose".
+// Memory model behind the V2 "Score Mémoire" and "Keep" (ex-Dose).
 // Pure functions, no I/O: testable with `node --experimental-strip-types`.
 //
 // Each reviewed card is a memory whose recall probability decays with time
@@ -10,7 +10,7 @@ export const LEITNER_INTERVAL_DAYS: Record<number, number> = {
   0: 0, 1: 1, 2: 2, 3: 4, 4: 8, 5: 16, 6: 32, 7: 64,
 }
 
-/** Cards per daily Dose: short and finite on purpose. */
+/** Cards per daily Keep: short and finite on purpose. */
 export const DOSE_SIZE = 12
 
 /** Below this recall probability a memory counts as "erased". */
