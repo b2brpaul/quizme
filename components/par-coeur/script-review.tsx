@@ -4,7 +4,7 @@ import { useMemo, useState } from "react"
 import { Sparkles } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useI18n } from "@/components/i18n/locale-provider"
-import { buildTheatrePassages, listCharacters, type ScriptLine } from "@/lib/par-coeur"
+import { buildTheatreSequences, listCharacters, type ScriptLine } from "@/lib/par-coeur"
 
 const PAGE = 150
 
@@ -39,7 +39,7 @@ export function ScriptReview({ lines, onChange, role, onRole, onAi, aiBusy }: Pr
     const spoken = lines.reduce((s, l) => s + (l.speaker ? l.text.length : 0), 0)
     return total ? Math.round((spoken / total) * 100) : 0
   }, [lines])
-  const passages = useMemo(() => (role ? buildTheatrePassages(lines, role) : []), [lines, role])
+  const passages = useMemo(() => (role ? buildTheatreSequences(lines, role) : []), [lines, role])
   const myWords = useMemo(
     () => (role ? lines.filter((l) => l.speaker === role).reduce((s, l) => s + l.text.split(/\s+/).filter(Boolean).length, 0) : 0),
     [lines, role],
@@ -106,15 +106,14 @@ export function ScriptReview({ lines, onChange, role, onRole, onAi, aiBusy }: Pr
       {role && passages.length > 0 && (
         <div className="space-y-2">
           <p className="text-sm font-semibold">{t.reviewCuePreview}</p>
-          {passages.slice(0, 3).map((p, i) => (
-            <div key={i} className="rounded-xl border border-border bg-white p-3 text-sm">
-              <p className="line-clamp-2 italic text-amber-800">
-                {p.cue_speaker ? `${p.cue_speaker} : ` : ""}
-                {p.cue ?? t.reviewNoCue}
-              </p>
-              <p className="mt-1 line-clamp-3 font-medium text-indigo-800">
-                {role} : {p.content}
-              </p>
+          {passages.slice(0, 2).map((p, i) => (
+            <div key={i} className="space-y-1 rounded-xl border border-border bg-white p-3 text-sm">
+              <p className="text-xs font-bold uppercase tracking-wide text-slate-400">{t.reviewCard.replace("{n}", String(i + 1))}</p>
+              {p.dialogue.map((d, k) => (
+                <p key={k} className={`line-clamp-2 ${d.mine ? "font-medium text-indigo-800" : "italic text-amber-800"}`}>
+                  {d.speaker} : {d.text}
+                </p>
+              ))}
             </div>
           ))}
         </div>

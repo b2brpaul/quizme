@@ -86,6 +86,8 @@ export interface TextPassage {
   content: string
   cue: string | null
   cue_speaker: string | null
+  /** Theatre: the short exchange this card covers (others' lines + mine). */
+  dialogue: { speaker: string; text: string; mine: boolean }[] | null
   leitner_box: number
   next_review_at: string | null
   last_reviewed_at: string | null

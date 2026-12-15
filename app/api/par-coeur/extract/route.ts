@@ -3,13 +3,14 @@ import type Anthropic from "@anthropic-ai/sdk"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
 import { generateJson, isAiConfigured } from "@/lib/ai"
+import { separateDirections } from "@/lib/par-coeur"
 
 // Mode Par cœur: read a text from photos or a PDF (Claude vision/documents),
 // or split a pasted play into lines with speakers (theatre mode).
 // Shares the monthly "gen" AI counter with card generation, with its own cap.
 export const maxDuration = 120
 
-const MONTHLY_LIMIT = Number(process.env.AI_MONTHLY_EXTRACT_LIMIT ?? 100)
+const MONTHLY_LIMIT = Number(process.env.AI_MONTHLY_EXTRACT_LIMIT ?? 300)
 const MAX_IMAGES = 8
 const MAX_BYTES = 4_300_000 // Vercel request body limit is 4.5 MB
 const MAX_TEXT = 60_000
@@ -90,7 +91,7 @@ export async function POST(request: NextRequest) {
   if (pasted.trim()) content.push({ type: "text", text: `<source_text>${pasted}</source_text>` })
 
   const task = theatre
-    ? `This is a play or a scene. Return it in "lines", in order: one entry per speech, with "speaker" = the character's name in UPPERCASE (as written, without the colon) and "text" = the exact words of the speech. Stage directions go in their own entry with speaker "". Leave "text" empty.`
+    ? `This is a play or a scene. Return it in "lines", in order: one entry per speech, with "speaker" = the character's name in UPPERCASE (as written, without the colon) and "text" = the exact words of the speech. Stage directions go in their own entry with speaker "". Stage directions INSIDE a speech are not words to say: indications such as "au public", "à part", "bas", "riant", "il sort", "à Roxane", usually in italics, in parentheses or right after the name, must be taken out of the speech and put in their own entry with speaker "" just before it. Leave "text" empty.`
     : `Return the full text in "text", exactly as written, keeping paragraph breaks (blank line between paragraphs) and line breaks of verse. Leave "lines" empty.`
 
   const system = `You transcribe documents for someone who must learn a text by heart, word for word.
@@ -112,9 +113,9 @@ ${task}`
       effort: "low",
       thinking: false,
     })
-    const lines = result.lines
-      .map((l) => ({ speaker: l.speaker.trim().toUpperCase(), text: l.text.trim() }))
-      .filter((l) => l.text)
+    const lines = separateDirections(
+      result.lines.map((l) => ({ speaker: l.speaker.trim().toUpperCase(), text: l.text.trim() })).filter((l) => l.text),
+    )
     if (!result.text.trim() && lines.length === 0) return err(422, "nothing_found")
     return NextResponse.json({ title: result.title.trim(), text: result.text.trim(), lines })
   } catch (e) {

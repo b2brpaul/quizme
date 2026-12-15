@@ -6,22 +6,109 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react"
 
+// ------------------------------------------------------------------
+// Voices: browsers ship from robotic (eSpeak, "compact") to very natural
+// (Edge "Natural", Chrome "Google", Apple "Premium/Enhanced/Siri") voices.
+// Pick the most natural one for the language; the user can override it.
+// ------------------------------------------------------------------
+
+const VOICE_KEY = "keepla-voice"
+const listeners = new Set<() => void>()
+const notify = () => listeners.forEach((l) => l())
+
+function synth(): SpeechSynthesis | null {
+  return typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null
+}
+
+const langOf = (locale: string) => (locale === "fr" ? "fr" : "en")
+
+function voiceScore(v: SpeechSynthesisVoice, locale: string): number {
+  const n = v.name
+  let s = 0
+  if (/natural|neural|online/i.test(n)) s += 6
+  if (/premium/i.test(n)) s += 5
+  if (/enhanced|améliorée?/i.test(n)) s += 4
+  if (/siri/i.test(n)) s += 4
+  if (/google/i.test(n)) s += 3
+  if (/compact|espeak|e-speak|robot/i.test(n)) s -= 6
+  if (v.lang.replace("_", "-").toLowerCase() === (locale === "fr" ? "fr-fr" : "en-us")) s += 1
+  if (v.default) s += 0.5
+  return s
+}
+
+/** Voices for the language, most natural first. */
+export function listVoices(locale: string): SpeechSynthesisVoice[] {
+  const all = synth()?.getVoices() ?? []
+  const lang = langOf(locale)
+  return all
+    .filter((v) => v.lang.toLowerCase().startsWith(lang))
+    .sort((a, b) => voiceScore(b, locale) - voiceScore(a, locale))
+}
+
+export function getPreferredVoice(): string {
+  try {
+    return localStorage.getItem(VOICE_KEY) ?? ""
+  } catch {
+    return ""
+  }
+}
+
+export function setPreferredVoice(name: string) {
+  try {
+    if (name) localStorage.setItem(VOICE_KEY, name)
+    else localStorage.removeItem(VOICE_KEY)
+  } catch {
+    // private mode: keep the automatic choice
+  }
+  notify()
+}
+
+function pickVoice(locale: string): SpeechSynthesisVoice | null {
+  const voices = listVoices(locale)
+  const preferred = getPreferredVoice()
+  return voices.find((v) => v.name === preferred) ?? voices[0] ?? null
+}
+
+function subscribeVoices(cb: () => void) {
+  listeners.add(cb)
+  const s = synth()
+  s?.addEventListener?.("voiceschanged", cb)
+  return () => {
+    listeners.delete(cb)
+    s?.removeEventListener?.("voiceschanged", cb)
+  }
+}
+
+/** Voice names for the language (best first) and the chosen one; "" = automatic. */
+export function useVoices(locale: string) {
+  const key = useSyncExternalStore(
+    subscribeVoices,
+    () => `${getPreferredVoice()}|${listVoices(locale).map((v) => v.name).join("|")}`,
+    () => "",
+  )
+  const [preferred, ...names] = key.split("|")
+  return { names: names.filter(Boolean), preferred: preferred ?? "", setPreferred: setPreferredVoice }
+}
+
 export function speak(text: string, locale: string, onEnd?: () => void): boolean {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) return false
-  window.speechSynthesis.cancel()
+  const s = synth()
+  if (!s) return false
+  s.cancel()
   const u = new SpeechSynthesisUtterance(text)
-  u.lang = locale === "fr" ? "fr-FR" : "en-US"
-  u.rate = 0.95
+  const voice = pickVoice(locale)
+  if (voice) u.voice = voice
+  u.lang = voice?.lang ?? (locale === "fr" ? "fr-FR" : "en-US")
+  u.rate = voice && voiceScore(voice, locale) >= 3 ? 1 : 0.95
   if (onEnd) {
     u.onend = onEnd
     u.onerror = onEnd
   }
-  window.speechSynthesis.speak(u)
+  s.speak(u)
   return true
 }
 
 export function stopSpeaking() {
-  if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel()
+  synth()?.cancel()
 }
 
 // Minimal typing for the (still prefixed in Chrome/Safari) Web Speech API.
