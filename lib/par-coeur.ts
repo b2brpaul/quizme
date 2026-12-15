@@ -324,7 +324,7 @@ export interface ScriptLine {
 }
 
 const NAME = "[\\p{Lu}][\\p{Lu}\\p{M}' .\\-]{0,40}?"
-const UPPER_WITH_TEXT = new RegExp(`^(${NAME})\\s*[:.]\\s+(.+)$`, "u")
+const UPPER_WITH_TEXT = new RegExp(`^(${NAME})\\s*(?:[:.,]\\s*[-–—]?|\\s[-–—])\\s*(.+)$`, "u")
 const ANY_WITH_COLON = /^([\p{L}][\p{L}\p{M}' .\-]{0,30}?)\s*:\s*(.+)$/u
 const UPPER_ALONE = new RegExp(`^(${NAME})\\s*[:.]?$`, "u")
 
@@ -351,6 +351,11 @@ export function parseScript(text: string): ScriptLine[] {
   for (const raw of text.replace(/\r\n?/g, "\n").split("\n")) {
     const line = raw.trim()
     if (!line) continue
+    if (/^(acte|act|sc[eè]ne|scene|tableau|prologue|[ée]pilogue)\b/iu.test(line) && line.length <= 60) {
+      out.push({ speaker: "", text: line })
+      current = null
+      continue
+    }
     if (/^[([].*[)\]]$/.test(line)) {
       out.push({ speaker: "", text: line.replace(/^[([]\s*|\s*[)\]]$/g, "") })
       continue

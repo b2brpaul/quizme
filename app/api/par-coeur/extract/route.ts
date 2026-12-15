@@ -9,7 +9,7 @@ import { generateJson, isAiConfigured } from "@/lib/ai"
 // Shares the monthly "gen" AI counter with card generation, with its own cap.
 export const maxDuration = 120
 
-const MONTHLY_LIMIT = Number(process.env.AI_MONTHLY_EXTRACT_LIMIT ?? 30)
+const MONTHLY_LIMIT = Number(process.env.AI_MONTHLY_EXTRACT_LIMIT ?? 100)
 const MAX_IMAGES = 8
 const MAX_BYTES = 4_300_000 // Vercel request body limit is 4.5 MB
 const MAX_TEXT = 60_000
