@@ -155,7 +155,7 @@ export function Rehearsal({ textId, title, lines, me }: Props) {
         <div ref={bottom} />
       </div>
 
-      <div className="sticky bottom-24 md:bottom-3 flex flex-wrap justify-center gap-2 rounded-2xl bg-white/90 p-2 backdrop-blur">
+      <div className="sticky bottom-[calc(6rem+env(safe-area-inset-bottom))] md:bottom-3 flex flex-wrap justify-center gap-2 rounded-2xl bg-white/90 p-2 backdrop-blur">
         {done ? (
           <>
             <Button variant="outline" className="gap-2" onClick={restart}>

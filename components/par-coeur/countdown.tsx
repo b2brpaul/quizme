@@ -24,7 +24,7 @@ export function Countdown({
     }
   }
   return (
-    <span className={cn("inline-flex items-center rounded-full px-3 py-1 text-sm font-bold tabular-nums", tone, className)}>
+    <span className={cn("inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-3 py-1 text-sm font-bold tabular-nums", tone, className)}>
       {text}
     </span>
   )

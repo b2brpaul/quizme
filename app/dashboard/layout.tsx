@@ -21,7 +21,7 @@ export default async function DashboardLayout({
   return (
     <div className="min-h-screen bg-background">
       <TopBar />
-      <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-4 pb-28 sm:pt-8 md:pb-8">
+      <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-4 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pt-8 md:pb-8">
         {children}
       </main>
       <BottomNav />
