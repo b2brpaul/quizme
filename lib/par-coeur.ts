@@ -349,7 +349,8 @@ export function parseScript(text: string): ScriptLine[] {
     current = l.speaker ? l : null
   }
   for (const raw of text.replace(/\r\n?/g, "\n").split("\n")) {
-    const line = raw.trim()
+    // "NAME (au public) : text" -> "NAME : (au public) text"
+    const line = raw.trim().replace(NAME_WITH_DIRECTION, "$1$3 ($2)")
     if (!line) continue
     if (/^(acte|act|sc[eè]ne|scene|tableau|prologue|[ée]pilogue)\b/iu.test(line) && line.length <= 60) {
       out.push({ speaker: "", text: line })
@@ -382,7 +383,46 @@ export function parseScript(text: string): ScriptLine[] {
       out.push({ speaker: "", text: line })
     }
   }
-  return out.filter((l) => l.text.trim())
+  return separateDirections(out.filter((l) => l.text.trim()))
+}
+
+const NAME_WITH_DIRECTION = /^(\p{Lu}[\p{Lu}\p{M}' .\-]{0,40}?)\s*\(([^)]{1,60})\)\s*([:.,–—-])/u
+const LEADING_DIRECTION =
+  /^(?:au public|à part|en aparté|aparté|seule?|bas|tout bas|à voix basse|haut|riant|en riant|souriant|pleurant|ironique|il sort|elle sort|ils sortent|elles sortent|à (?:l'|la |le |les )?\p{Lu}[\p{L}'’-]*)\s*[.,:–—-]\s*/iu
+
+/**
+ * Stage directions inside a speech ("(au public)", "[il sort]", a leading
+ * "À part." or "à Roxane,") are not words to learn: take them out of the
+ * speech and keep them as separate direction lines just before it.
+ */
+export function splitDirections(text: string): { speech: string; directions: string[] } {
+  const directions: string[] = []
+  let speech = text.replace(/\s*[([]([^)\]]{1,120})[)\]]\s*/g, (_, d: string) => {
+    directions.push(d.trim())
+    return " "
+  })
+  const lead = speech.trimStart().match(LEADING_DIRECTION)
+  if (lead && speech.trim().length > lead[0].length) {
+    directions.unshift(lead[0].replace(/[\s.,:–—-]+$/, "").trim())
+    speech = speech.trimStart().slice(lead[0].length)
+  }
+  speech = speech.replace(/[ \t]{2,}/g, " ").replace(/ *\n */g, "\n").trim()
+  return { speech, directions }
+}
+
+/** Move stage directions out of every speech (also used on AI results). */
+export function separateDirections(lines: ScriptLine[]): ScriptLine[] {
+  const out: ScriptLine[] = []
+  for (const l of lines) {
+    if (!l.speaker) {
+      out.push(l)
+      continue
+    }
+    const { speech, directions } = splitDirections(l.text)
+    if (directions.length) out.push({ speaker: "", text: directions.join(" ; ") })
+    if (speech) out.push({ speaker: l.speaker, text: speech })
+  }
+  return out
 }
 
 /** Characters by number of lines, most talkative first. */
@@ -426,5 +466,96 @@ export function buildTheatrePassages(lines: ScriptLine[], character: string): Th
     }
     if (l.speaker) prev = l
   }
+  return out
+}
+
+// ------------------------------------------------------------------
+// Theatre: dialogue sequences (one card = a short exchange)
+// ------------------------------------------------------------------
+
+export interface DialogueItem {
+  speaker: string
+  text: string
+  mine: boolean
+}
+
+export interface TheatreSequence extends TheatrePassage {
+  dialogue: DialogueItem[]
+}
+
+export const SEQUENCE_MAX_LINES = 5
+export const SEQUENCE_MAX_WORDS = 60
+
+const isHeading = (t: string) => /^(acte|act|sc[eè]ne|scene|tableau|prologue|[ée]pilogue)\b/iu.test(t)
+
+/**
+ * Group the character's lines into short dialogue sequences (about 5 of
+ * their lines or 60 words), each one with the cue before every line.
+ * A long speech gets its own sequences. Scene changes close a sequence.
+ */
+export function buildTheatreSequences(
+  lines: ScriptLine[],
+  character: string,
+  maxLines = SEQUENCE_MAX_LINES,
+  maxWords = SEQUENCE_MAX_WORDS,
+): TheatreSequence[] {
+  const out: TheatreSequence[] = []
+  let items: DialogueItem[] = []
+  let myLines = 0
+  let myWords = 0
+  let pending: ScriptLine | null = null
+
+  const close = () => {
+    if (myLines > 0) {
+      const first = items[0]
+      out.push({
+        content: items.filter((i) => i.mine).map((i) => i.text).join("\n"),
+        cue: first && !first.mine ? first.text : null,
+        cue_speaker: first && !first.mine ? first.speaker : null,
+        dialogue: items,
+      })
+    }
+    items = []
+    myLines = 0
+    myWords = 0
+  }
+
+  for (const l of lines) {
+    if (!l.speaker) {
+      if (isHeading(l.text)) {
+        close()
+        pending = null
+      }
+      continue
+    }
+    if (l.speaker !== character) {
+      pending = l
+      continue
+    }
+    const words = wordCount(l.text)
+    if (words > maxWords) {
+      // A long speech: its own sequences, chunk by chunk.
+      close()
+      const chunks = splitPassages(l.text)
+      chunks.forEach((chunk, i) => {
+        const cue = i === 0 ? pending : { speaker: character, text: chunks[i - 1] }
+        const dialogue: DialogueItem[] = [
+          ...(cue ? [{ speaker: cue.speaker, text: cue.text, mine: i > 0 }] : []),
+          { speaker: character, text: chunk, mine: true },
+        ]
+        out.push({ content: chunk, cue: cue?.text ?? null, cue_speaker: cue?.speaker ?? null, dialogue: i > 0 ? dialogue.map((d, k) => (k === 0 ? { ...d, mine: false } : d)) : dialogue })
+      })
+      pending = null
+      continue
+    }
+    if (myLines > 0 && myWords + words > maxWords) close()
+    if (pending) items.push({ speaker: pending.speaker, text: pending.text, mine: false })
+    items.push({ speaker: character, text: l.text, mine: true })
+    myLines++
+    myWords += words
+    pending = null
+    if (myLines >= maxLines) close()
+  }
+  close()
   return out
 }

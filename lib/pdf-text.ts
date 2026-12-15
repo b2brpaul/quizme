@@ -45,9 +45,14 @@ const norm = (s: string) => s.replace(/\d+/g, "#").trim().toLowerCase()
 export interface PdfText {
   text: string
   pages: number
-  /** True when the PDF has (almost) no text layer: a scan. */
+  /** True when most pages have no text layer: a scan. */
   scanned: boolean
+  /** Pages (1-based) without a text layer: images, scans, covers. */
+  imagePages: number[]
 }
+
+/** A page with fewer letters than this has no usable text layer. */
+const MIN_PAGE_CHARS = 40
 
 export async function extractPdfText(file: File, onProgress?: (done: number, total: number) => void): Promise<PdfText> {
   const doc = await loadPdf(file)
@@ -93,16 +98,24 @@ export async function extractPdfText(file: File, onProgress?: (done: number, tot
     .replace(/(\p{L})-\n(\p{Ll})/gu, "$1$2")
     .replace(/\n{3,}/g, "\n\n")
     .trim()
-  const scanned = text.replace(/\s/g, "").length < 60 * doc.numPages
-  return { text, pages: doc.numPages, scanned }
+  // Decided page by page: a text PDF with a few image pages (cover,
+  // photos) stays a text PDF; only a mostly empty one is a scan.
+  const imagePages = pages
+    .map((rows, i) => ({ i: i + 1, chars: rows.reduce((s, r) => s + r.text.replace(/[\s\d]/g, "").length, 0) }))
+    .filter((p) => p.chars < MIN_PAGE_CHARS)
+    .map((p) => p.i)
+  const scanned = imagePages.length > doc.numPages / 2
+  return { text, pages: doc.numPages, scanned, imagePages }
 }
 
-/** Render pages to JPEG (for scanned PDFs), max `limit` pages. */
-export async function renderPdfPages(file: File, limit: number, onProgress?: (done: number, total: number) => void): Promise<Blob[]> {
+/** Render the given pages (1-based) to JPEG, for pages without text. */
+export async function renderPdfPages(file: File, pageNumbers: number[], onProgress?: (done: number, total: number) => void): Promise<Blob[]> {
   const doc = await loadPdf(file)
-  const n = Math.min(doc.numPages, limit)
+  const n = pageNumbers.length
   const blobs: Blob[] = []
-  for (let i = 1; i <= n; i++) {
+  for (let k = 0; k < n; k++) {
+    const i = pageNumbers[k]
+    if (i < 1 || i > doc.numPages) continue
     const page = await doc.getPage(i)
     const base = page.getViewport({ scale: 1 })
     const viewport = page.getViewport({ scale: Math.min(2, 1400 / base.width) })
@@ -112,7 +125,7 @@ export async function renderPdfPages(file: File, limit: number, onProgress?: (do
     await page.render({ canvas, canvasContext: canvas.getContext("2d")!, viewport }).promise
     const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.8))
     if (blob) blobs.push(blob)
-    onProgress?.(i, n)
+    onProgress?.(k + 1, n)
   }
   return blobs
 }

@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { useI18n } from "@/components/i18n/locale-provider"
 import { ScriptReview } from "@/components/par-coeur/script-review"
 import {
-  buildTheatrePassages,
+  buildTheatreSequences,
   listCharacters,
   parseScript,
   scriptToText,
@@ -24,8 +24,30 @@ import type { TextKind } from "@/types"
 const KINDS: TextKind[] = ["theatre", "speech", "oral", "pitch", "other"]
 const MAX_PASSAGES = 800
 const MAX_IMAGES = 8
-const SCAN_PAGE_LIMIT = 40
-const SCAN_BATCH = 4
+const SCAN_PAGE_LIMIT = 150
+const SCAN_BATCH = 6
+const SCAN_BATCH_BYTES = 3_500_000
+const SCAN_PARALLEL = 3
+
+/** Group page images into requests: at most SCAN_BATCH pages and ~3.5 MB each. */
+function batchPages(pages: Blob[]): { blobs: Blob[]; first: number }[] {
+  const out: { blobs: Blob[]; first: number }[] = []
+  let cur: Blob[] = []
+  let size = 0
+  let first = 0
+  pages.forEach((p, i) => {
+    if (cur.length && (cur.length >= SCAN_BATCH || size + p.size > SCAN_BATCH_BYTES)) {
+      out.push({ blobs: cur, first })
+      cur = []
+      size = 0
+    }
+    if (!cur.length) first = i
+    cur.push(p)
+    size += p.size
+  })
+  if (cur.length) out.push({ blobs: cur, first })
+  return out
+}
 
 type ExtractError = "too_large" | "too_many_files" | "unsupported_type" | "quota_exceeded" | "nothing_found" | "too_long" | "generic"
 type Extracted = { title: string; text: string; lines: ScriptLine[] }
@@ -71,7 +93,7 @@ export function NewTextForm() {
   const role = character && characters.includes(character) ? character : null
 
   const passageCount = useMemo(() => {
-    if (isTheatre) return role ? buildTheatrePassages(script, role).length : 0
+    if (isTheatre) return role ? buildTheatreSequences(script, role).length : 0
     return splitPassages(content).length
   }, [isTheatre, role, script, content])
   const tooLong = passageCount > MAX_PASSAGES
@@ -152,7 +174,8 @@ export function NewTextForm() {
         // Text PDF: read locally, exact and free. Structure it right away for a play.
         if (!title.trim()) setTitle(file.name.replace(/\.pdf$/i, "").replace(/[_-]+/g, " ").slice(0, 200))
         setText(pdf.text)
-        setInfo(t.pdfInfo.replace("{p}", String(pdf.pages)))
+        const skipped = pdf.imagePages.filter((p) => p > 1).length
+        setInfo(t.pdfInfo.replace("{p}", String(pdf.pages)) + (skipped ? ` ${t.pdfImagePages.replace("{n}", String(skipped))}` : ""))
         if (isTheatre) {
           const top = listCharacters(parseScript(pdf.text))[0]
           if (top && !character) setCharacter(top)
@@ -160,15 +183,30 @@ export function NewTextForm() {
         }
         return
       }
-      // Scanned PDF: pages as images, read by the AI in small batches.
-      const pages = await renderPdfPages(file, SCAN_PAGE_LIMIT)
+      // Scanned PDF: pages as images, read by the AI a few pages at a time,
+      // several requests in parallel, results kept in page order.
+      const count = Math.min(pdf.pages, SCAN_PAGE_LIMIT)
+      const pages = await renderPdfPages(
+        file,
+        Array.from({ length: count }, (_, i) => i + 1),
+        (i, n) => setBusy(t.renderingScan.replace("{i}", String(i)).replace("{n}", String(n))),
+      )
       if (pdf.pages > SCAN_PAGE_LIMIT) setInfo(t.scanLimit.replace("{n}", String(SCAN_PAGE_LIMIT)))
-      const results: Extracted[] = []
-      for (let i = 0; i < pages.length; i += SCAN_BATCH) {
-        setBusy(t.readingScan.replace("{i}", String(Math.min(i + SCAN_BATCH, pages.length))).replace("{n}", String(pages.length)))
-        const batch = pages.slice(i, i + SCAN_BATCH)
-        results.push(await extract(batch, batch.map((_, k) => `page-${i + k + 1}.jpg`)))
+      const batches = batchPages(pages)
+      const results: Extracted[] = new Array(batches.length)
+      let next = 0
+      let read = 0
+      setBusy(t.readingScan.replace("{i}", "0").replace("{n}", String(pages.length)))
+      const worker = async () => {
+        while (next < batches.length) {
+          const k = next++
+          const { blobs, first } = batches[k]
+          results[k] = await extract(blobs, blobs.map((_, j) => `page-${first + j + 1}.jpg`))
+          read += blobs.length
+          setBusy(t.readingScan.replace("{i}", String(read)).replace("{n}", String(pages.length)))
+        }
       }
+      await Promise.all(Array.from({ length: Math.min(SCAN_PARALLEL, batches.length) }, worker))
       applyResult(merge(results))
       toast.success(t.extracted)
     } catch (e) {
@@ -214,8 +252,8 @@ export function NewTextForm() {
       } = await supabase.auth.getUser()
       if (!user) throw new Error("not signed in")
       const rows = isTheatre
-        ? buildTheatrePassages(script, role!)
-        : splitPassages(content).map((p) => ({ content: p, cue: null, cue_speaker: null }))
+        ? buildTheatreSequences(script, role!)
+        : splitPassages(content).map((p) => ({ content: p, cue: null, cue_speaker: null, dialogue: null }))
       const { data: text, error } = await supabase
         .from("texts")
         .insert({

@@ -1,4 +1,4 @@
-import { splitPassages, maskPassage, compareRecitation, daysUntil, newPerDay, startLevel, nextReviewAt, textMastery, planDose, parseScript, listCharacters, buildTheatrePassages, scriptToText } from "../lib/par-coeur.ts";
+import { splitPassages, maskPassage, compareRecitation, daysUntil, newPerDay, startLevel, nextReviewAt, textMastery, planDose, parseScript, listCharacters, buildTheatrePassages, scriptToText, splitDirections, buildTheatreSequences } from "../lib/par-coeur.ts";
 import assert from "node:assert";
 
 let pass = 0, fail = 0;
@@ -132,13 +132,64 @@ t("scriptToText round-trips through parseScript", () => {
 
 t("parseScript reads dash and comma forms", () => {
   const l = parseScript("HAMLET. – Être ou ne pas être.\nOPHÉLIE, à part. Mon seigneur…\nLE ROI — Assez !");
-  assert.deepEqual(l.map((x) => x.speaker), ["HAMLET", "OPHÉLIE", "LE ROI"]);
+  assert.deepEqual(l.map((x) => x.speaker), ["HAMLET", "", "OPHÉLIE", "LE ROI"]);
   assert.equal(l[0].text, "Être ou ne pas être.");
+  assert.deepEqual([l[1].text, l[2].text], ["à part", "Mon seigneur…"]);
 });
 
 t("parseScript: act and scene headings are not part of a speech", () => {
   const l = parseScript("ROMÉO : Adieu.\nSCÈNE 2\nJULIETTE : Déjà ?");
   assert.deepEqual(l.map((x) => [x.speaker, x.text]), [["ROMÉO", "Adieu."], ["", "SCÈNE 2"], ["JULIETTE", "Déjà ?"]]);
+});
+
+t("directions: '(au public)' after the name is not part of the speech", () => {
+  const l = parseScript("BAPTISTIN : Ça y est, les figurants sont en place.\nJEAN (au public) : Ah bonjour à tous");
+  assert.deepEqual(l.map((x) => [x.speaker, x.text]), [["BAPTISTIN", "Ça y est, les figurants sont en place."], ["", "au public"], ["JEAN", "Ah bonjour à tous"]]);
+});
+t("directions: a leading 'Au public' is taken out", () => {
+  const d = splitDirections("Au public. Ah bonjour à tous");
+  assert.deepEqual(d, { speech: "Ah bonjour à tous", directions: ["Au public"] });
+  assert.deepEqual(splitDirections("À part, il est fou !"), { speech: "il est fou !", directions: ["À part"] });
+});
+t("directions: parentheses in the middle are removed, words stay", () => {
+  const d = splitDirections("Je pars. (Il sort.) Adieu.");
+  assert.equal(d.speech, "Je pars. Adieu.");
+  assert.deepEqual(d.directions, ["Il sort."]);
+});
+t("directions: ordinary speech is untouched", () => {
+  assert.deepEqual(splitDirections("Au revoir, mon ami."), { speech: "Au revoir, mon ami.", directions: [] });
+  assert.deepEqual(splitDirections("Bas les masques !"), { speech: "Bas les masques !", directions: [] });
+});
+
+const scene = [
+  { speaker: "", text: "SCÈNE 1" },
+  ...Array.from({ length: 12 }, (_, i) => [
+    { speaker: "A", text: `Question ${i} ?` },
+    { speaker: "B", text: `Réponse numéro ${i}.` },
+  ]).flat(),
+];
+t("sequences: about 5 of my lines per card, each with its cue", () => {
+  const s = buildTheatreSequences(scene, "B");
+  assert.deepEqual(s.map((x) => x.dialogue.filter((d) => d.mine).length), [5, 5, 2]);
+  assert.equal(s[0].cue, "Question 0 ?");
+  assert.equal(s[0].cue_speaker, "A");
+  assert.equal(s[0].dialogue.length, 10);
+  assert.equal(s[0].content, ["Réponse numéro 0.", "Réponse numéro 1.", "Réponse numéro 2.", "Réponse numéro 3.", "Réponse numéro 4."].join("\n"));
+  assert.ok(buildTheatrePassages(scene, "B").length === 12);
+});
+t("sequences: a scene change closes the card", () => {
+  const s = buildTheatreSequences([...scene.slice(0, 5), { speaker: "", text: "SCÈNE 2" }, ...scene.slice(5, 9)], "B");
+  assert.deepEqual(s.map((x) => x.dialogue.filter((d) => d.mine).length), [2, 2]);
+});
+t("sequences: a long speech is split into its own cards", () => {
+  const long = "Ceci est une phrase de dix mots pour tester le découpage. ".repeat(12).trim();
+  const s = buildTheatreSequences([{ speaker: "A", text: "Parle." }, { speaker: "B", text: long }, { speaker: "A", text: "Bien." }, { speaker: "B", text: "Merci." }], "B");
+  assert.ok(s.length >= 4, String(s.length));
+  assert.equal(s[0].cue, "Parle.");
+  assert.equal(s[1].cue_speaker, "B");
+  assert.equal(s[1].dialogue[0].mine, false);
+  assert.equal(s.at(-1).content, "Merci.");
+  assert.equal(s.slice(0, -1).map((x) => x.content).join(" "), long);
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);

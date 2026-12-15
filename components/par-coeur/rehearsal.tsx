@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { useI18n } from "@/components/i18n/locale-provider"
 import { compareRecitation, maskPassage, PASS_ACCURACY, type ScriptLine } from "@/lib/par-coeur"
 import { speak, stopSpeaking, useRecognition } from "@/components/par-coeur/speech"
+import { VoicePicker } from "@/components/par-coeur/voice-picker"
 
 interface Props {
   textId: string
@@ -99,6 +100,9 @@ export function Rehearsal({ textId, title, lines, me }: Props) {
       <div>
         <h1 className="text-2xl font-bold">{t.rehearsalTitle}</h1>
         <p className="text-sm text-muted-foreground">{isTheatre ? t.rehearsalHint : t.rehearsalHintSolo}</p>
+        <div className="mt-2">
+          <VoicePicker />
+        </div>
       </div>
 
       <div className="space-y-3">

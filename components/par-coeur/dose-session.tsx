@@ -10,12 +10,14 @@ import { Textarea } from "@/components/ui/textarea"
 import { useI18n } from "@/components/i18n/locale-provider"
 import { Countdown, MasteryBar } from "@/components/par-coeur/countdown"
 import { speak, stopSpeaking, useRecognition } from "@/components/par-coeur/speech"
+import { VoicePicker } from "@/components/par-coeur/voice-picker"
 import {
   compareRecitation,
   maskPassage,
   nextReviewAt,
   startLevel,
   textMastery,
+  words,
   PASS_ACCURACY,
   type Level,
   type RecitationResult,
@@ -48,6 +50,7 @@ export function DoseSession({ textId, title, daysLeft, queue, allPassages }: Pro
   const [done, setDone] = useState(queue.length === 0)
 
   const passage = queue[index]
+  const dialogue = passage?.dialogue && passage.dialogue.length > 0 ? passage.dialogue : null
   const tokens = useMemo(
     () => (passage ? maskPassage(passage.content, level, passage.position) : []),
     [passage, level],
@@ -184,6 +187,7 @@ export function DoseSession({ textId, title, daysLeft, queue, allPassages }: Pro
         </Link>
         <Countdown daysLeft={daysLeft} labels={t} />
       </div>
+      {passage.cue && <VoicePicker />}
 
       <div className="flex items-center gap-3">
         <span className="shrink-0 text-sm font-medium text-muted-foreground">
@@ -194,7 +198,7 @@ export function DoseSession({ textId, title, daysLeft, queue, allPassages }: Pro
         </div>
       </div>
 
-      {passage.cue && (
+      {passage.cue && !dialogue && (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
           <div className="flex items-center justify-between gap-3">
             <p className="text-xs font-bold uppercase tracking-wide text-amber-800">
@@ -223,7 +227,38 @@ export function DoseSession({ textId, title, daysLeft, queue, allPassages }: Pro
         </div>
 
         {/* The passage, masked for the level, or revealed */}
-        {phase === "graded" && result ? (
+        {dialogue ? (
+          <DialogueView
+            dialogue={dialogue}
+            level={level}
+            phase={phase}
+            result={result}
+            seed={passage.position}
+            yourLine={t.yourLine}
+            onListen={(text) => speak(text, locale)}
+          />
+        ) : null}
+        {dialogue && level === 3 && phase === "practice" ? (
+          <div className="mt-4 space-y-2">
+            <Textarea
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              placeholder={mic.listening ? t.micListening : t.typeHere}
+              className="min-h-[140px] text-base leading-relaxed"
+            />
+            {mic.supported && (
+              <Button
+                type="button"
+                variant={mic.listening ? "destructive" : "secondary"}
+                className="w-full gap-2"
+                onClick={toggleMic}
+              >
+                {mic.listening ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                {mic.listening ? t.micStop : t.mic}
+              </Button>
+            )}
+          </div>
+        ) : dialogue ? null : phase === "graded" && result ? (
           <p className="whitespace-pre-line text-lg sm:text-xl leading-relaxed">
             {result.expected.map((w, i) => (
               <span key={i} className={w.ok ? "text-emerald-700" : "rounded bg-rose-100 px-0.5 font-semibold text-rose-700"}>
@@ -325,6 +360,92 @@ export function DoseSession({ textId, title, daysLeft, queue, allPassages }: Pro
           </Button>
         )}
       </div>
+    </div>
+  )
+}
+
+type DialogueLine = NonNullable<TextPassage["dialogue"]>[number]
+
+/**
+ * A theatre card: the other parts are always shown (they cue you), your
+ * lines are masked for the level. Once graded, each of your lines shows
+ * which words were missed.
+ */
+function DialogueView({
+  dialogue,
+  level,
+  phase,
+  result,
+  seed,
+  yourLine,
+  onListen,
+}: {
+  dialogue: DialogueLine[]
+  level: Level
+  phase: Phase
+  result: RecitationResult | null
+  seed: number
+  yourLine: string
+  onListen: (text: string) => void
+}) {
+  // Graded words, cut back into lines (content = my lines joined).
+  const graded: RecitationResult["expected"][] = []
+  if (phase === "graded" && result) {
+    let at = 0
+    for (const d of dialogue) {
+      if (!d.mine) continue
+      const n = words(d.text).length
+      graded.push(result.expected.slice(at, at + n))
+      at += n
+    }
+  }
+  let mineIndex = -1
+
+  return (
+    <div className="space-y-3">
+      {dialogue.map((d, k) => {
+        if (!d.mine) {
+          return (
+            <div key={k} className="rounded-xl border border-amber-200 bg-amber-50 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-bold uppercase tracking-wide text-amber-800">{d.speaker}</p>
+                <button type="button" onClick={() => onListen(d.text)} className="text-amber-700 hover:text-amber-900" aria-label="▶">
+                  <Volume2 className="h-4 w-4" />
+                </button>
+              </div>
+              <p className="mt-0.5 line-clamp-4 whitespace-pre-line text-sm italic text-amber-900">{d.text}</p>
+            </div>
+          )
+        }
+        mineIndex++
+        const g = graded[mineIndex]
+        return (
+          <div key={k} className="rounded-xl bg-indigo-50/60 p-3">
+            <p className="text-xs font-bold uppercase tracking-wide text-indigo-600">
+              {d.speaker} · {yourLine}
+            </p>
+            <p className="mt-0.5 whitespace-pre-line text-lg leading-relaxed text-slate-800">
+              {g
+                ? g.map((w, i) => (
+                    <span key={i} className={w.ok ? "text-emerald-700" : "rounded bg-rose-100 px-0.5 font-semibold text-rose-700"}>
+                      {w.word}{" "}
+                    </span>
+                  ))
+                : phase === "revealed" || level === 0
+                  ? d.text
+                  : level === 3
+                    ? <span className="text-slate-300">· · ·</span>
+                    : maskPassage(d.text, level, seed * 16 + k).map((tok, i) =>
+                        tok.isWord && tok.hidden ? (
+                          <span key={i} className="tracking-wider text-indigo-400">{tok.shown}</span>
+                        ) : (
+                          <span key={i}>{tok.shown}</span>
+                        ),
+                      )}
+            </p>
+          </div>
+        )
+      })}
     </div>
   )
 }
