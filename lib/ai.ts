@@ -46,6 +46,21 @@ export async function generateJson<T>(opts: {
     },
   })
 
+  // One log line per call: tokens and cost, readable in Vercel runtime logs
+  // (search "ai_usage"). Haiku 5.5: $0.10 / $0.50 per million tokens.
+  const u = response.usage
+  console.log(
+    JSON.stringify({
+      ai_usage: {
+        model: response.model,
+        input_tokens: u.input_tokens,
+        output_tokens: u.output_tokens,
+        cost_usd: Number(((u.input_tokens * 0.1 + u.output_tokens * 0.5) / 1e6).toFixed(5)),
+        stop: response.stop_reason,
+      },
+    }),
+  )
+
   if (response.stop_reason === "refusal") {
     throw new Error("AI refused the request")
   }
