@@ -4,6 +4,7 @@ import { ImportForm } from "@/components/import/import-form"
 import { ExportForm } from "@/components/import/export-form"
 import { ExportCard } from "@/lib/import-export"
 import { getI18n } from "@/lib/i18n/server"
+import { BackToCards } from "@/components/layout/back-to-cards"
 
 export async function generateMetadata() {
   const { dict } = await getI18n()
@@ -48,6 +49,7 @@ export default async function ImportExportPage() {
   return (
     <div className="max-w-3xl mx-auto space-y-8">
       <div>
+        <BackToCards className="mb-3" />
         <h1 className="text-2xl font-bold tracking-tight">{dict.importForm.title}</h1>
         <p className="text-sm text-muted-foreground mt-1">
           {dict.importForm.subtitle}

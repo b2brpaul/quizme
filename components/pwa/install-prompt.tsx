@@ -117,7 +117,7 @@ export function InstallPrompt() {
     variant === "prompt" ? P.installBody : variant === "ios" ? P.iosBody : P.androidBody
 
   return (
-    <div className="fixed inset-x-4 bottom-4 z-50 sm:left-auto sm:right-4 sm:max-w-sm">
+    <div className="fixed inset-x-4 bottom-24 md:bottom-4 z-50 sm:left-auto sm:right-4 sm:max-w-sm">
       <div className="rounded-2xl border border-border bg-card p-4 shadow-xl">
         <div className="flex items-start gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-100">

@@ -12,7 +12,7 @@ export default async function LoginPage() {
     data: { user },
   } = await supabase.auth.getUser()
 
-  if (user) redirect("/dashboard/knowledge")
+  if (user) redirect("/dashboard")
 
   const { dict } = await getI18n()
   const L = dict.landing

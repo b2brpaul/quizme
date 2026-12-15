@@ -15,9 +15,14 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { FolderSidebar } from "./folder-sidebar"
-import { WelcomeTour } from "@/components/onboarding/welcome-tour"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import Link from "next/link"
-import { Plus, Search, LayoutGrid, List, SortAsc, ChevronDown, FolderOpen, Dumbbell, Sparkles } from "lucide-react"
+import { Plus, Search, LayoutGrid, List, SortAsc, ChevronDown, FolderOpen, Dumbbell, Wand2, FileUp, Archive } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useI18n } from "@/components/i18n/locale-provider"
 
@@ -94,55 +99,54 @@ export function CardList({ initialCards, initialFolders, dueCount = 0 }: CardLis
 
   return (
     <div className="space-y-4 md:space-y-6">
-      <WelcomeTour />
-
-      {/* Home page header */}
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">{dict.knowledge.title}</h1>
-        <p className="text-sm text-muted-foreground max-w-xl">
-          {dict.knowledge.subtitle}
-        </p>
-      </div>
-
-      {/* Next best action banner */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Link
-          href="/dashboard/train"
-          className={cn(
-            "flex items-center gap-4 rounded-xl border px-5 py-4 transition-colors",
-            dueCount > 0
-              ? "border-indigo-200 bg-indigo-50 hover:bg-indigo-100"
-              : "border-border bg-muted/40 hover:bg-accent"
-          )}
-        >
-          <div className={cn(
-            "flex h-10 w-10 shrink-0 items-center justify-center rounded-full",
-            dueCount > 0 ? "bg-indigo-600 text-white" : "bg-muted text-muted-foreground"
-          )}>
-            <Dumbbell className="h-5 w-5" />
-          </div>
-          <div className="min-w-0">
-            <p className={cn("font-semibold text-sm", dueCount > 0 ? "text-indigo-900" : "text-foreground")}>
-              {dueCount > 0 ? (dueCount === 1 ? dict.knowledge.dueSingular : dict.knowledge.duePlural).replace("{n}", String(dueCount)) : dict.knowledge.noDue}
-            </p>
-            <p className={cn("text-xs", dueCount > 0 ? "text-indigo-600" : "text-muted-foreground")}>
-              {dueCount > 0 ? dict.knowledge.tapToTrain : dict.knowledge.allCaughtUpBanner}
-            </p>
-          </div>
-        </Link>
-
-        <button
-          onClick={() => { setEditingCard(null); setShowCardForm(true) }}
-          className="flex items-center gap-4 rounded-xl border border-border bg-background px-5 py-4 hover:bg-accent transition-colors text-left"
-        >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600">
-            <Sparkles className="h-5 w-5" />
-          </div>
-          <div className="min-w-0">
-            <p className="font-semibold text-sm">{dict.knowledge.createCard}</p>
-            <p className="text-xs text-muted-foreground">{dict.knowledge.createCardSub}</p>
-          </div>
-        </button>
+      {/* Examens header: one primary action (train), one "Add" menu */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{dict.knowledge.title}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{dict.knowledge.subtitle}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button asChild variant={dueCount > 0 ? "default" : "outline"} className="gap-2">
+            <Link href="/dashboard/train">
+              <Dumbbell className="h-4 w-4" />
+              {dueCount > 0
+                ? dict.knowledge.trainCta.replace("{n}", String(dueCount))
+                : dict.knowledge.trainCtaNone}
+            </Link>
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant={dueCount > 0 ? "outline" : "default"} className="gap-2">
+                <Plus className="h-4 w-4" />
+                {dict.knowledge.addMenu}
+                <ChevronDown className="h-4 w-4 opacity-70" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuItem
+                onSelect={() => {
+                  setEditingCard(null)
+                  setShowCardForm(true)
+                }}
+              >
+                <Plus className="mr-2 h-4 w-4" />
+                {dict.knowledge.createCard}
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/dashboard/generate">
+                  <Wand2 className="mr-2 h-4 w-4" />
+                  {dict.knowledge.generateAi}
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/dashboard/import">
+                  <FileUp className="mr-2 h-4 w-4" />
+                  {dict.knowledge.importFile}
+                </Link>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </div>
 
     <div className="flex flex-col md:flex-row gap-4 md:gap-6">
@@ -204,17 +208,13 @@ export function CardList({ initialCards, initialFolders, dueCount = 0 }: CardLis
               {sorted.length} {sorted.length === 1 ? dict.knowledge.cardSingular : dict.knowledge.cardPlural}
             </p>
           </div>
-          <Button
-            onClick={() => {
-              setEditingCard(null)
-              setShowCardForm(true)
-            }}
-            className="gap-2"
+          <Link
+            href="/dashboard/archive"
+            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
           >
-            <Plus className="h-4 w-4" />
-            <span className="hidden sm:inline">{dict.knowledge.newCard}</span>
-            <span className="sm:hidden">{dict.knowledge.newCardShort}</span>
-          </Button>
+            <Archive className="h-4 w-4" />
+            <span className="hidden sm:inline">{dict.knowledge.archived}</span>
+          </Link>
         </div>
 
         {/* Toolbar */}

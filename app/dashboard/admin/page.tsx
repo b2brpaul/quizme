@@ -46,7 +46,7 @@ export default async function AdminPage() {
 
   const { data, error } = await supabase.rpc("admin_get_overview")
   // Not an admin (or migration 005 not applied yet) → behave like a 404
-  if (error || !data) redirect("/dashboard/knowledge")
+  if (error || !data) redirect("/dashboard")
 
   // Beta feedback (migration 006): hide the section if not applied yet
   const { data: fbData, error: feedbackError } = await supabase.rpc(
