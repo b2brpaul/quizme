@@ -105,13 +105,9 @@ export function TrainingSession({
       if (response.status === 503) {
         // AI unavailable — switch to self-evaluate mode
         const errData = await response.json().catch(() => ({}))
-        // Show reason + actual message for debugging
-        const reason = errData.error === "api_key_missing"
-          ? "api_key_missing"
-          : errData.message
-            ? `ai_unavailable: ${errData.message}`
-            : "ai_unavailable"
-        setSelfEvaluateReason(reason)
+        // Technical detail for debugging only: the user gets a plain message.
+        console.error("AI evaluation unavailable:", errData.error, errData.message)
+        setSelfEvaluateReason("ai_unavailable")
         setSelfEvaluateMode(true)
         setState("reviewing")
         setLoading(false)
