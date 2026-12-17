@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server"
 import { getI18n } from "@/lib/i18n/server"
 import { Button } from "@/components/ui/button"
 import { forecastLabel, tomorrowLabel } from "@/lib/par-coeur-labels"
+import { KeepAfterJ } from "@/components/par-coeur/keep-after-j"
 import { LastRehearsal } from "@/components/par-coeur/last-rehearsal"
 import { Countdown, MasteryBar } from "@/components/par-coeur/countdown"
 import { daysUntil, planDose, planSize, readyForecast, textMastery, tomorrowSize, KEEP_SIZE } from "@/lib/par-coeur"
@@ -76,6 +77,7 @@ export default async function TextPage({ params }: { params: Promise<{ id: strin
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
           <p className="font-semibold text-emerald-900">{t.pastTitle}</p>
           <p className="text-sm text-emerald-800">{t.pastBody}</p>
+          <KeepAfterJ textId={text.id} />
         </div>
       )}
 

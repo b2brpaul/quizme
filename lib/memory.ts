@@ -118,3 +118,27 @@ export function streakDays(reviewDates: string[], now: Date = new Date(), tz: st
 
 /** One missed day is forgiven per this many days. */
 export const STREAK_JOKER_EVERY = 7
+
+/**
+ * Is memory getting better? Accuracy over the last 30 days against the
+ * 30 days before. Null until both periods have enough reviews to mean
+ * something.
+ */
+export function accuracyTrend(
+  rows: { reviewed_at: string; ok: boolean }[],
+  now: Date = new Date(),
+  minPerPeriod = 20,
+): { current: number; previous: number; delta: number } | null {
+  const DAY = 86400000
+  const t = now.getTime()
+  const cur = rows.filter((r) => t - new Date(r.reviewed_at).getTime() < 30 * DAY)
+  const prev = rows.filter((r) => {
+    const age = t - new Date(r.reviewed_at).getTime()
+    return age >= 30 * DAY && age < 60 * DAY
+  })
+  if (cur.length < minPerPeriod || prev.length < minPerPeriod) return null
+  const pct = (xs: typeof rows) => Math.round((100 * xs.filter((x) => x.ok).length) / xs.length)
+  const current = pct(cur)
+  const previous = pct(prev)
+  return { current, previous, delta: current - previous }
+}

@@ -1,4 +1,4 @@
-import { memorySnapshot, recallProbability, stageOf, streakDays, DOSE_SIZE } from "../lib/memory.ts";
+import { accuracyTrend, memorySnapshot, recallProbability, stageOf, streakDays, DOSE_SIZE } from "../lib/memory.ts";
 import assert from "node:assert";
 
 let pass = 0, fail = 0;
@@ -49,6 +49,15 @@ t("streak counts back from today or yesterday", () => {
   assert.equal(streakDays([daysAgo(3)], now), 0);
 });
 t("dose is short and finite", () => { assert.ok(DOSE_SIZE >= 5 && DOSE_SIZE <= 20); });
+
+t("accuracy trend: last 30 days vs the 30 before, null when too few", () => {
+  const rows = [
+    ...Array.from({ length: 20 }, (_, i) => ({ reviewed_at: daysAgo(1 + (i % 25)), ok: i < 16 })),
+    ...Array.from({ length: 20 }, (_, i) => ({ reviewed_at: daysAgo(31 + (i % 25)), ok: i < 12 })),
+  ];
+  assert.deepEqual(accuracyTrend(rows, now), { current: 80, previous: 60, delta: 20 });
+  assert.equal(accuracyTrend(rows.slice(0, 30), now), null);
+});
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

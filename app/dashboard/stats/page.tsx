@@ -5,7 +5,7 @@ import { getTimeZone } from "@/lib/day-server"
 import type { Card, LearnText } from "@/types"
 import { createClient } from "@/lib/supabase/server"
 import { getI18n } from "@/lib/i18n/server"
-import { memorySnapshot, stageOf, streakDays } from "@/lib/memory"
+import { accuracyTrend, memorySnapshot, stageOf, streakDays } from "@/lib/memory"
 import { daysUntil, textMastery } from "@/lib/par-coeur"
 import { loadActivity } from "@/lib/activity-server"
 import { MemoryScore } from "@/components/memory/memory-score"
@@ -63,6 +63,7 @@ export default async function StatsPage() {
   // --- 30-day accuracy and volume (both modes) ---
   const recent = history.filter((h) => new Date(h.reviewed_at) >= cutoff30)
   const reviews30 = recent.length
+  const trend = accuracyTrend(history, now)
   const accuracy30 = reviews30 > 0 ? Math.round((100 * recent.filter((h) => h.ok).length) / reviews30) : null
 
   // --- Heatmap: last 84 days, local calendar days ---
@@ -156,6 +157,16 @@ export default async function StatsPage() {
         <Metric value={String(engraved)} label={s.engravedLabel} tone="text-indigo-600" />
       </div>
       <p className="-mt-4 text-xs text-muted-foreground">{s.streakJoker}</p>
+      {trend && (
+        <p
+          className={`rounded-2xl border p-4 text-sm ${trend.delta > 0 ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-slate-200 bg-slate-50 text-slate-700"}`}
+        >
+          {(trend.delta > 0 ? s.trendUp : trend.delta < 0 ? s.trendDown : s.trendFlat)
+            .replace("{c}", String(trend.current))
+            .replace("{p}", String(trend.previous))
+            .replace("{d}", String(Math.abs(trend.delta)))}
+        </p>
+      )}
 
       {/* Heatmap */}
       <div className="rounded-xl border border-border bg-card p-5">
