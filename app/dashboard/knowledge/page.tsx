@@ -1,6 +1,8 @@
 import { createClient } from "@/lib/supabase/server"
 import { CardList } from "@/components/knowledge/card-list"
 import { Card, Folder } from "@/types"
+import { isDueToday } from "@/lib/day"
+import { getTimeZone } from "@/lib/day-server"
 
 export default async function KnowledgePage() {
   const supabase = await createClient()
@@ -9,6 +11,7 @@ export default async function KnowledgePage() {
   } = await supabase.auth.getUser()
 
   if (!user) return null
+  const tz = await getTimeZone()
 
   const [{ data: cards }, { data: folders }] = await Promise.all([
     supabase
@@ -27,9 +30,8 @@ export default async function KnowledgePage() {
 
   const allCards = (cards ?? []) as Card[]
   const activeCards = allCards.filter((c) => !c.archived_at)
-  const dueCount = activeCards.filter(
-    (c) => new Date(c.next_review_at) <= new Date()
-  ).length
+  const now = new Date()
+  const dueCount = activeCards.filter((c) => isDueToday(c.next_review_at, now, tz)).length
 
   return (
     <CardList

@@ -1,7 +1,8 @@
 import { notFound, redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 import { DoseSession } from "@/components/par-coeur/dose-session"
-import { daysUntil, planDose, MIN_NEW_PER_DAY } from "@/lib/par-coeur"
+import { daysUntil, planDose, planSize, keepQueue, KEEP_SIZE } from "@/lib/par-coeur"
+import { getTimeZone } from "@/lib/day-server"
 import type { LearnText, TextPassage } from "@/types"
 
 export default async function TextDosePage({
@@ -14,6 +15,7 @@ export default async function TextDosePage({
   const { id } = await params
   const { ahead } = await searchParams
   const supabase = await createClient()
+  const tz = await getTimeZone()
 
   const [textRes, passagesRes] = await Promise.all([
     supabase.from("texts").select("*").eq("id", id).maybeSingle(),
@@ -24,11 +26,14 @@ export default async function TextDosePage({
   const passages = (passagesRes.data ?? []) as TextPassage[]
 
   const now = new Date()
-  const plan = planDose(passages, text.target_date, now)
-  // Reviews first (they fade), then today's new passages in text order.
-  let queue = [...plan.review, ...plan.fresh]
+  const plan = planDose(passages, text.target_date, now, tz)
+  // One Keep: reviews first (they fade), then today's new passages, capped.
+  let queue = keepQueue(plan)
+  let remaining = planSize(plan) - queue.length
   if (queue.length === 0 && ahead) {
-    queue = passages.filter((p) => p.leitner_box === 0).slice(0, MIN_NEW_PER_DAY)
+    const unseen = passages.filter((p) => p.leitner_box === 0)
+    queue = unseen.slice(0, Math.min(KEEP_SIZE, 3))
+    remaining = 0
   }
   if (queue.length === 0) redirect(`/dashboard/par-coeur/${id}`)
 
@@ -36,7 +41,8 @@ export default async function TextDosePage({
     <DoseSession
       textId={text.id}
       title={text.title}
-      daysLeft={daysUntil(text.target_date, now)}
+      daysLeft={daysUntil(text.target_date, now, tz)}
+      remaining={remaining}
       queue={queue}
       allPassages={passages}
     />

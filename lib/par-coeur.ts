@@ -6,6 +6,7 @@
 // progressive erasure: read → 1 word in 4 hidden → first letters → blank page.
 
 import { LEITNER_INTERVAL_DAYS, recallProbability } from "./memory.ts"
+import { DEFAULT_TZ, dayKey, daysBetween, isDueToday } from "./day.ts"
 
 const DAY_MS = 86_400_000
 
@@ -15,6 +16,9 @@ export const PASSAGE_MAX_WORDS = 45
 
 /** Minimum new passages introduced per day, so the start never feels empty. */
 export const MIN_NEW_PER_DAY = 2
+
+/** Most passages in one Keep: a Keep stays a few minutes long. The rest waits for "Encore un Keep". */
+export const KEEP_SIZE = 10
 
 /** Recitation accuracy needed to pass the blank-page level. */
 export const PASS_ACCURACY = 0.9
@@ -238,13 +242,10 @@ export function compareRecitation(expectedText: string, given: string): Recitati
 // Scheduling towards day J
 // ------------------------------------------------------------------
 
-/** Whole days from `now` (local calendar day) to the target date (YYYY-MM-DD). */
-export function daysUntil(targetDate: string | null, now: Date = new Date()): number | null {
+/** Whole calendar days from today (in the user's time zone) to the target date (YYYY-MM-DD). */
+export function daysUntil(targetDate: string | null, now: Date = new Date(), tz: string = DEFAULT_TZ): number | null {
   if (!targetDate) return null
-  const [y, mo, d] = targetDate.split("-").map(Number)
-  const target = Date.UTC(y, mo - 1, d)
-  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
-  return Math.round((target - today) / DAY_MS)
+  return daysBetween(targetDate, now, tz)
 }
 
 /**
@@ -295,22 +296,49 @@ export interface DosePlan<T> {
   fresh: T[]
 }
 
+type PlannedPassage = PassageState & { position: number; review_count?: number }
+
+/** Passages seen for the first time today (one review, today). */
+function introducedToday(p: PlannedPassage, now: Date, tz: string): boolean {
+  return (
+    p.leitner_box > 0 &&
+    (p.review_count ?? 0) <= 1 &&
+    !!p.last_reviewed_at &&
+    dayKey(new Date(p.last_reviewed_at), tz) === dayKey(now, tz)
+  )
+}
+
 /**
- * Today's Keep for one text: due passages (most overdue first) plus
- * the new passages scheduled for today, in text order.
+ * Today's Keep for one text: passages due today (most overdue first) plus
+ * the new passages scheduled for today, in text order. New passages
+ * already introduced today count against today's quota, so a finished
+ * Keep stays finished until tomorrow.
  */
-export function planDose<T extends PassageState & { position: number }>(
+export function planDose<T extends PlannedPassage>(
   passages: T[],
   targetDate: string | null,
   now: Date = new Date(),
+  tz: string = DEFAULT_TZ,
 ): DosePlan<T> {
-  const daysLeft = daysUntil(targetDate, now)
+  const daysLeft = daysUntil(targetDate, now, tz)
   const review = passages
-    .filter((p) => p.leitner_box > 0 && p.next_review_at && new Date(p.next_review_at) <= now)
+    .filter((p) => p.leitner_box > 0 && isDueToday(p.next_review_at, now, tz))
     .sort((x, y) => new Date(x.next_review_at!).getTime() - new Date(y.next_review_at!).getTime())
   const unseen = passages.filter((p) => p.leitner_box === 0).sort((x, y) => x.position - y.position)
-  const fresh = unseen.slice(0, newPerDay(unseen.length, daysLeft))
+  const doneToday = passages.filter((p) => introducedToday(p, now, tz)).length
+  const quota = Math.max(0, newPerDay(unseen.length + doneToday, daysLeft) - doneToday)
+  const fresh = unseen.slice(0, quota)
   return { review, fresh }
+}
+
+/** Passages left to do today across every Keep of this text. */
+export function planSize(plan: DosePlan<unknown>): number {
+  return plan.review.length + plan.fresh.length
+}
+
+/** One Keep: reviews first (they fade), then new passages, at most KEEP_SIZE. */
+export function keepQueue<T>(plan: DosePlan<T>, size: number = KEEP_SIZE): T[] {
+  return [...plan.review, ...plan.fresh].slice(0, size)
 }
 
 // ------------------------------------------------------------------

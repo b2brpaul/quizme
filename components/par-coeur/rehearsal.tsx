@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { toast } from "sonner"
-import { Eye, Mic, RotateCcw, SkipForward, Square, Type, Volume2 } from "lucide-react"
+import { Eye, Mic, RotateCcw, SkipForward, Square, Type, Volume2, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useI18n } from "@/components/i18n/locale-provider"
 import { compareRecitation, maskPassage, PASS_ACCURACY, type ScriptLine } from "@/lib/par-coeur"
@@ -86,8 +86,9 @@ export function Rehearsal({ textId, title, lines, me }: Props) {
   return (
     <div className="mx-auto max-w-2xl space-y-5 pb-10">
       <div className="flex items-center justify-between gap-3">
-        <Link href={`/dashboard/par-coeur/${textId}`} className="truncate text-sm text-muted-foreground hover:text-foreground">
-          {title}
+        <Link href={`/dashboard/par-coeur/${textId}`} className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+          <X className="h-5 w-5 shrink-0" />
+          <span className="truncate">{title}</span>
         </Link>
         {isTheatre && (
           <label className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -155,7 +156,7 @@ export function Rehearsal({ textId, title, lines, me }: Props) {
         <div ref={bottom} />
       </div>
 
-      <div className="sticky bottom-[calc(6rem+env(safe-area-inset-bottom))] md:bottom-3 flex flex-wrap justify-center gap-2 rounded-2xl bg-white/90 p-2 backdrop-blur">
+      <div className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] flex flex-wrap justify-center gap-2 rounded-2xl bg-white/90 p-2 backdrop-blur">
         {done ? (
           <>
             <Button variant="outline" className="gap-2" onClick={restart}>

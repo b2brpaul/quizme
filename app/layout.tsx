@@ -3,6 +3,7 @@ import "./globals.css"
 import { Toaster } from "sonner"
 import { LocaleProvider } from "@/components/i18n/locale-provider"
 import { getI18n } from "@/lib/i18n/server"
+import { TimeZoneCookie } from "@/components/layout/time-zone-cookie"
 
 export async function generateMetadata(): Promise<Metadata> {
   const { dict } = await getI18n()
@@ -39,6 +40,7 @@ export default async function RootLayout({
     <html lang={locale}>
       <body className="min-h-screen bg-background text-foreground antialiased">
         <LocaleProvider locale={locale} dict={dict}>
+          <TimeZoneCookie />
           {children}
           <Toaster richColors position="top-right" />
         </LocaleProvider>

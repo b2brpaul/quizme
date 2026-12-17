@@ -4,6 +4,7 @@ import { useMemo, useState } from "react"
 import Link from "next/link"
 import { toast } from "sonner"
 import { Check, Eye, Mic, Share2, Square, Volume2, X } from "lucide-react"
+import { haptic } from "@/lib/haptic"
 import { createClient } from "@/lib/supabase/client"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
@@ -33,11 +34,13 @@ interface Props {
   daysLeft: number | null
   queue: TextPassage[]
   allPassages: TextPassage[]
+  /** Passages still planned today after this Keep. */
+  remaining?: number
 }
 
 type Phase = "practice" | "revealed" | "graded"
 
-export function DoseSession({ textId, title, daysLeft, queue, allPassages }: Props) {
+export function DoseSession({ textId, title, daysLeft, queue, allPassages, remaining = 0 }: Props) {
   const { dict, locale } = useI18n()
   const t = dict.parCoeur
   const [index, setIndex] = useState(0)
@@ -115,6 +118,7 @@ export function DoseSession({ textId, title, daysLeft, queue, allPassages }: Pro
   }
 
   function succeedLevel() {
+    haptic()
     if (level < 3) resetStep((level + 1) as Level)
     else void finishPassage(misses === 0)
   }
@@ -169,6 +173,14 @@ export function DoseSession({ textId, title, daysLeft, queue, allPassages }: Pro
             <Share2 className="h-4 w-4" />
             {t.share}
           </Button>
+          {remaining > 0 && (
+            <Button asChild variant="outline">
+              {/* Full reload: the server plans the next Keep from fresh data. */}
+              <a href={`/dashboard/par-coeur/${textId}/keep`}>
+                {remaining === 1 ? t.anotherKeepOne : t.anotherKeep.replace("{n}", String(remaining))}
+              </a>
+            </Button>
+          )}
           <Button asChild>
             <Link href={`/dashboard/par-coeur/${textId}`}>{t.backToText}</Link>
           </Button>
@@ -182,8 +194,13 @@ export function DoseSession({ textId, title, daysLeft, queue, allPassages }: Pro
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <div className="flex items-center justify-between gap-3">
-        <Link href={`/dashboard/par-coeur/${textId}`} className="truncate text-sm text-muted-foreground hover:text-foreground">
-          {title}
+        <Link
+          href={`/dashboard/par-coeur/${textId}`}
+          aria-label={t.closeSession}
+          className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <X className="h-5 w-5 shrink-0" />
+          <span className="truncate">{title}</span>
         </Link>
         <Countdown daysLeft={daysLeft} labels={t} />
       </div>
@@ -307,8 +324,8 @@ export function DoseSession({ textId, title, daysLeft, queue, allPassages }: Pro
         )}
       </div>
 
-      {/* Actions */}
-      <div className="flex flex-wrap justify-center gap-3">
+      {/* Actions: pinned under the thumb, never below the fold */}
+      <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap justify-center gap-3 border-t border-border bg-background/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
         {level === 0 && (
           <>
             <Button variant="outline" size="lg" className="gap-2" onClick={listen}>

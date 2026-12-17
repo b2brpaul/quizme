@@ -1,4 +1,5 @@
-import { splitPassages, maskPassage, compareRecitation, daysUntil, newPerDay, startLevel, nextReviewAt, textMastery, planDose, parseScript, listCharacters, buildTheatrePassages, scriptToText, splitDirections, buildTheatreSequences } from "../lib/par-coeur.ts";
+import { splitPassages, maskPassage, compareRecitation, daysUntil, newPerDay, startLevel, nextReviewAt, textMastery, planDose, parseScript, listCharacters, buildTheatrePassages, scriptToText, splitDirections, buildTheatreSequences, keepQueue, planSize, KEEP_SIZE } from "../lib/par-coeur.ts";
+import { dayKey, endOfDay, isDueToday, daysBetween } from "../lib/day.ts";
 import assert from "node:assert";
 
 let pass = 0, fail = 0;
@@ -101,6 +102,40 @@ t("planDose: due reviews plus today's new passages in order", () => {
   const plan = planDose(ps, "2026-12-30", now);
   assert.deepEqual(plan.review.map((p) => p.position), [0]);
   assert.deepEqual(plan.fresh.map((p) => p.position), [1, 2]);
+});
+
+t("planDose: a finished Keep stays finished the same day (B1)", () => {
+  const today = "2026-12-14T09:00:00Z";
+  const ps = Array.from({ length: 5 }, (_, i) => ({ position: i, leitner_box: 0, next_review_at: null, last_reviewed_at: null, review_count: 0 }));
+  // No date: 3 new passages a day. Do them.
+  const first = planDose(ps, null, now);
+  assert.equal(first.fresh.length, 3);
+  for (const p of first.fresh) Object.assign(p, { leitner_box: 1, last_reviewed_at: today, next_review_at: "2026-12-15T09:00:00Z", review_count: 1 });
+  const again = planDose(ps, null, now);
+  assert.equal(planSize(again), 0, "nothing left today");
+  // Tomorrow: the 2 remaining new ones plus the 3 reviews.
+  const tomorrow = planDose(ps, null, new Date("2026-12-15T12:00:00Z"));
+  assert.equal(tomorrow.review.length, 3);
+  assert.equal(tomorrow.fresh.length, 2);
+});
+t("planDose: due today means any time today, not at the hour (B7)", () => {
+  const ps = [{ position: 0, leitner_box: 2, next_review_at: "2026-12-14T20:00:00Z", last_reviewed_at: "2026-12-12T20:00:00Z", review_count: 2 }];
+  assert.equal(planDose(ps, null, new Date("2026-12-14T07:00:00Z")).review.length, 1);
+});
+t("keepQueue caps a Keep, reviews first (B2)", () => {
+  const plan = { review: Array.from({ length: 4 }, (_, i) => "r" + i), fresh: Array.from({ length: 20 }, (_, i) => "f" + i) };
+  const q = keepQueue(plan);
+  assert.equal(q.length, KEEP_SIZE);
+  assert.deepEqual(q.slice(0, 4), ["r0", "r1", "r2", "r3"]);
+});
+t("day: local calendar day in Paris", () => {
+  assert.equal(dayKey(new Date("2026-12-14T23:30:00Z"), "Europe/Paris"), "2026-12-15");
+  assert.equal(endOfDay(new Date("2026-12-14T12:00:00Z"), "Europe/Paris").toISOString(), "2026-12-14T22:59:59.999Z");
+  assert.equal(endOfDay(new Date("2026-07-14T12:00:00Z"), "Europe/Paris").toISOString(), "2026-07-14T21:59:59.999Z");
+  assert.ok(isDueToday("2026-12-14T22:00:00Z", new Date("2026-12-14T06:00:00Z"), "Europe/Paris"));
+  assert.ok(!isDueToday("2026-12-14T23:30:00Z", new Date("2026-12-14T06:00:00Z"), "Europe/Paris"));
+  assert.equal(daysBetween("2026-12-20", new Date("2026-12-14T23:30:00Z"), "Europe/Paris"), 5);
+  assert.equal(dayKey(new Date("2026-12-14T23:30:00Z"), "America/New_York"), "2026-12-14");
 });
 
 const play = `ROMÉO : Elle parle. Oh ! parle encore, ange resplendissant !
