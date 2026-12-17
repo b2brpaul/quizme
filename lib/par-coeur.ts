@@ -6,7 +6,7 @@
 // progressive erasure: read → 1 word in 4 hidden → first letters → blank page.
 
 import { LEITNER_INTERVAL_DAYS, recallProbability } from "./memory.ts"
-import { DEFAULT_TZ, dayKey, daysBetween, isDueToday } from "./day.ts"
+import { DEFAULT_TZ, dayKey, daysBetween, endOfDay, isDueToday } from "./day.ts"
 
 const DAY_MS = 86_400_000
 
@@ -628,4 +628,38 @@ export function withCue(lines: ScriptLine[], index: number, me: string): number 
     return l.speaker === me ? index : i
   }
   return index
+}
+
+// ------------------------------------------------------------------
+// Daily loop: tomorrow's Keep and the "ready" forecast
+// ------------------------------------------------------------------
+
+/** Passages planned for tomorrow, with today's progress applied. */
+export function tomorrowSize<T extends PlannedPassage>(
+  passages: T[],
+  targetDate: string | null,
+  now: Date = new Date(),
+  tz: string = DEFAULT_TZ,
+): number {
+  const tomorrow = new Date(endOfDay(now, tz).getTime() + 60 * 60 * 1000)
+  return planSize(planDose(passages, targetDate, tomorrow, tz))
+}
+
+/**
+ * When every passage will have been learned at today's pace.
+ * `daysNeeded`: days from today until all passages are introduced, plus
+ * one day for a first review of the last ones. `marginDays`: days left
+ * before J at that point (negative: late), null without a date.
+ */
+export function readyForecast(
+  passages: PassageState[],
+  targetDate: string | null,
+  now: Date = new Date(),
+  tz: string = DEFAULT_TZ,
+): { daysNeeded: number; marginDays: number | null } {
+  const daysLeft = daysUntil(targetDate, now, tz)
+  const unseen = passages.filter((p) => p.leitner_box === 0).length
+  const perDay = Math.max(1, newPerDay(unseen, daysLeft))
+  const daysNeeded = unseen === 0 ? 0 : Math.ceil(unseen / perDay) + 1
+  return { daysNeeded, marginDays: daysLeft === null ? null : daysLeft - daysNeeded }
 }

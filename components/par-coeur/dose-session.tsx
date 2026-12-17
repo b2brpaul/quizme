@@ -12,6 +12,7 @@ import { useI18n } from "@/components/i18n/locale-provider"
 import { Countdown, MasteryBar } from "@/components/par-coeur/countdown"
 import { speak, stopSpeaking, useRecognition } from "@/components/par-coeur/speech"
 import { VoicePicker } from "@/components/par-coeur/voice-picker"
+import { DailyLoop } from "@/components/par-coeur/daily-loop"
 import { ReminderPrompt } from "@/components/pwa/reminder-prompt"
 import {
   compareRecitation,
@@ -37,11 +38,12 @@ interface Props {
   allPassages: TextPassage[]
   /** Passages still planned today after this Keep. */
   remaining?: number
+  targetDate?: string | null
 }
 
 type Phase = "practice" | "revealed" | "graded"
 
-export function DoseSession({ textId, title, daysLeft, queue, allPassages, remaining = 0 }: Props) {
+export function DoseSession({ textId, title, daysLeft, queue, allPassages, remaining = 0, targetDate = null }: Props) {
   const { dict, locale } = useI18n()
   const t = dict.parCoeur
   const [index, setIndex] = useState(0)
@@ -60,10 +62,9 @@ export function DoseSession({ textId, title, daysLeft, queue, allPassages, remai
     [passage, level],
   )
 
-  const mastery = useMemo(
-    () => textMastery(allPassages.map((p) => ({ ...p, ...updates[p.id] }))),
-    [allPassages, updates],
-  )
+  const current = useMemo(() => allPassages.map((p) => ({ ...p, ...updates[p.id] })), [allPassages, updates])
+  const mastery = useMemo(() => textMastery(current), [current])
+  const [masteryBefore] = useState(() => textMastery(allPassages))
 
   const mic = useRecognition(locale, setTyped)
 
@@ -179,6 +180,7 @@ export function DoseSession({ textId, title, daysLeft, queue, allPassages, remai
             <Countdown daysLeft={daysLeft} labels={t} />
           </div>
           <MasteryBar value={mastery} className="mt-3" />
+          <DailyLoop passages={current} gain={mastery - masteryBefore} targetDate={targetDate} />
         </div>
         <ReminderPrompt />
         <div className="flex flex-wrap justify-center gap-3">

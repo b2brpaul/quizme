@@ -4,9 +4,10 @@ import { ArrowLeft, Drama, Play, Settings } from "lucide-react"
 import { createClient } from "@/lib/supabase/server"
 import { getI18n } from "@/lib/i18n/server"
 import { Button } from "@/components/ui/button"
+import { forecastLabel, tomorrowLabel } from "@/lib/par-coeur-labels"
 import { LastRehearsal } from "@/components/par-coeur/last-rehearsal"
 import { Countdown, MasteryBar } from "@/components/par-coeur/countdown"
-import { daysUntil, planDose, planSize, textMastery, KEEP_SIZE } from "@/lib/par-coeur"
+import { daysUntil, planDose, planSize, readyForecast, textMastery, tomorrowSize, KEEP_SIZE } from "@/lib/par-coeur"
 import { getTimeZone } from "@/lib/day-server"
 import { stageOf, type Stage } from "@/lib/memory"
 import type { LearnText, TextPassage } from "@/types"
@@ -91,6 +92,12 @@ export default async function TextPage({ params }: { params: Promise<{ id: strin
         </div>
         <p className="mt-6 text-3xl sm:text-4xl font-extrabold">{t.mastery.replace("{n}", String(mastery))}</p>
         <MasteryBar value={mastery} className="mt-3 bg-white/20" />
+        {(daysLeft === null || daysLeft > 0) && (
+          <p className="mt-3 text-sm text-indigo-100">
+            {todo === 0 ? `${tomorrowLabel(t, tomorrowSize(passages, text.target_date, now, tz))} · ` : ""}
+            {forecastLabel(t, readyForecast(passages, text.target_date, now, tz))}
+          </p>
+        )}
         <div className="mt-6 flex flex-wrap gap-3">
           {todo > 0 ? (
             <Button asChild size="lg" variant="secondary" className="gap-2 font-semibold">

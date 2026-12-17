@@ -4,7 +4,8 @@ import { createClient } from "@/lib/supabase/server"
 import { getI18n } from "@/lib/i18n/server"
 import { Countdown } from "@/components/par-coeur/countdown"
 import { StartSample } from "@/components/onboarding/start-sample"
-import { daysUntil, planDose, planSize, KEEP_SIZE } from "@/lib/par-coeur"
+import { daysUntil, planDose, planSize, tomorrowSize, KEEP_SIZE } from "@/lib/par-coeur"
+import { tomorrowLabel } from "@/lib/par-coeur-labels"
 import { isDueToday } from "@/lib/day"
 import { getTimeZone } from "@/lib/day-server"
 import { DOSE_SIZE } from "@/lib/memory"
@@ -61,6 +62,10 @@ export default async function HomePage() {
       return { text, todo: planSize(plan) }
     })
     .filter((t) => t.todo > 0)
+
+  const tomorrowPassages = texts
+    .filter((text) => (daysUntil(text.target_date, now, tz) ?? 0) >= 0)
+    .reduce((n, text) => n + tomorrowSize(passages.filter((p) => p.text_id === text.id), text.target_date, now, tz), 0)
 
   const isNew = texts.length === 0 && cards.length === 0
   const hasTasks = textTasks.length > 0 || dueCards > 0
@@ -129,6 +134,9 @@ export default async function HomePage() {
                 <div>
                   <p className="font-semibold text-emerald-900">{h.allDoneTitle}</p>
                   <p className="text-sm text-emerald-800">{h.allDoneBody}</p>
+                  {texts.length > 0 && (
+                    <p className="mt-1 text-sm font-medium text-emerald-900">{tomorrowLabel(dict.parCoeur, tomorrowPassages)}</p>
+                  )}
                 </div>
               </div>
             )}
