@@ -13,9 +13,9 @@ import type { LearnText } from "@/types"
 export default async function ParCoeurPage({
   searchParams,
 }: {
-  searchParams: Promise<{ new?: string }>
+  searchParams: Promise<{ new?: string; text?: string; title?: string }>
 }) {
-  const { new: showNew } = await searchParams
+  const { new: showNew, text: sharedText, title: sharedTitle } = await searchParams
   const supabase = await createClient()
   const {
     data: { user },
@@ -65,7 +65,7 @@ export default async function ParCoeurPage({
               <p className="text-sm text-muted-foreground">{t.emptyBody}</p>
             </div>
           )}
-          <NewTextForm />
+          <NewTextForm initialText={sharedText} initialTitle={sharedTitle} />
           {showNew && texts.length > 0 && (
             <div className="text-right">
               <Link href="/dashboard/par-coeur" className="text-sm text-muted-foreground hover:underline">

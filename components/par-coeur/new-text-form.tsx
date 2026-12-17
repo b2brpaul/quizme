@@ -71,14 +71,14 @@ async function compressImage(file: Blob): Promise<Blob> {
   }
 }
 
-export function NewTextForm() {
+export function NewTextForm({ initialText = "", initialTitle = "" }: { initialText?: string; initialTitle?: string } = {}) {
   const { dict } = useI18n()
   const t = dict.parCoeur
   const router = useRouter()
-  const [title, setTitle] = useState("")
+  const [title, setTitle] = useState(initialTitle.slice(0, 120))
   const [kind, setKind] = useState<TextKind>("speech")
   const [date, setDate] = useState("")
-  const [content, setContent] = useState("")
+  const [content, setContent] = useState(initialText)
   /** Lines corrected by hand or by the AI; null = parsed from the text. */
   const [editedLines, setEditedLines] = useState<ScriptLine[] | null>(null)
   const [character, setCharacter] = useState<string | null>(null)

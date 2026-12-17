@@ -1,8 +1,8 @@
 {
   "name": "Keepla — Par cœur, pour de bon",
   "short_name": "Keepla",
-  "description": "Apprends par cœur ce qui compte, 5 minutes par jour : textes, discours, cours et examens.",
-  "start_url": "/dashboard/knowledge",
+  "description": "Apprends par cœur ce qui compte : textes, discours, rôles, et tes fiches pour les examens.",
+  "start_url": "/dashboard",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#4f46e5",
@@ -31,5 +31,14 @@
       "type": "image/svg+xml",
       "purpose": "any"
     }
-  ]
+  ],
+  "share_target": {
+    "action": "/dashboard/share",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
 }

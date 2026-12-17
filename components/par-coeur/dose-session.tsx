@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { toast } from "sonner"
 import { Check, Eye, Mic, Share2, Square, Volume2, X } from "lucide-react"
@@ -15,6 +15,7 @@ import { VoicePicker } from "@/components/par-coeur/voice-picker"
 import { Milestone } from "@/components/par-coeur/milestone"
 import { crossedMilestone } from "@/lib/milestones"
 import { shareProgressImage } from "@/lib/share-card"
+import { enqueueReview, flushReviews, sendReview } from "@/lib/offline-queue"
 import { Coach, type KeepJournalEntry } from "@/components/par-coeur/coach"
 import { DailyLoop } from "@/components/par-coeur/daily-loop"
 import { ReminderPrompt } from "@/components/pwa/reminder-prompt"
@@ -62,6 +63,7 @@ export function DoseSession({ textId, title, daysLeft, queue, allPassages, remai
   // What happened to each passage, for the coach at the end.
   const [journal, setJournal] = useState<KeepJournalEntry[]>([])
   const missedWords = useRef<Set<string>>(new Set())
+  const inFlight = useRef<Promise<void>[]>([])
 
   const passage = queue[index]
   const dialogue = passage?.dialogue && passage.dialogue.length > 0 ? passage.dialogue : null
@@ -76,6 +78,13 @@ export function DoseSession({ textId, title, daysLeft, queue, allPassages, remai
   const milestone = crossedMilestone(masteryBefore, mastery)
 
   const mic = useRecognition(locale, setTyped)
+
+  useEffect(() => {
+    const flush = () => void flushReviews(createClient())
+    flush()
+    window.addEventListener("online", flush)
+    return () => window.removeEventListener("online", flush)
+  }, [])
 
   function listen() {
     if (passage) speak(passage.content, locale)
@@ -123,22 +132,29 @@ export function DoseSession({ textId, title, daysLeft, queue, allPassages, remai
     }
     setJournal((j) => [...j, entry])
     missedWords.current = new Set()
-    const supabase = createClient()
-    // Atomic update + history row (migration 011). Until it is applied,
-    // fall back to the plain update so practice is never lost.
-    const { error: rpcError } = await supabase.rpc("record_passage_review", {
-      p_passage_id: passage.id,
-      p_success: success,
-      p_new_box: newBox,
-      p_next_review_at: patch.next_review_at,
-    })
-    if (rpcError) {
-      const { error } = await supabase.from("text_passages").update(patch).eq("id", passage.id)
-      if (error) toast.error(t.saveError)
+    // Saved in the background: the Keep never waits for the network.
+    // Offline, the review waits on the device and is sent when back online.
+    const review = { passageId: passage.id, success, newBox, patch }
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      enqueueReview(review)
+    } else {
+      inFlight.current.push(
+        sendReview(createClient(), review)
+          .catch(() => false)
+          .then((ok) => {
+            if (!ok) {
+              enqueueReview(review)
+              toast.message(t.savedOffline)
+            }
+          }),
+      )
     }
 
     const nextIndex = index + 1
     if (nextIndex >= queue.length) {
+      // The end screen links to the next Keep, planned by the server:
+      // make sure every review has reached it first.
+      await Promise.all(inFlight.current)
       setDone(true)
       return
     }

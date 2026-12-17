@@ -31,6 +31,7 @@ export function UserMenu({ profile, isAdmin = false }: UserMenuProps) {
 
   async function handleSignOut() {
     await supabase.auth.signOut()
+    navigator.serviceWorker?.controller?.postMessage("qm-clear")
     router.push("/login")
     router.refresh()
   }
