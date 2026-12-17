@@ -1,4 +1,4 @@
-import { splitPassages, maskPassage, compareRecitation, daysUntil, newPerDay, startLevel, nextReviewAt, textMastery, planDose, parseScript, listCharacters, buildTheatrePassages, scriptToText, splitDirections, buildTheatreSequences, keepQueue, planSize, KEEP_SIZE } from "../lib/par-coeur.ts";
+import { splitPassages, maskPassage, compareRecitation, daysUntil, newPerDay, startLevel, nextReviewAt, textMastery, planDose, parseScript, listCharacters, buildTheatrePassages, scriptToText, splitDirections, buildTheatreSequences, keepQueue, planSize, KEEP_SIZE, rehearsalStarts, withCue } from "../lib/par-coeur.ts";
 import { dayKey, endOfDay, isDueToday, daysBetween } from "../lib/day.ts";
 import assert from "node:assert";
 
@@ -225,6 +225,27 @@ t("sequences: a long speech is split into its own cards", () => {
   assert.equal(s[1].dialogue[0].mine, false);
   assert.equal(s.at(-1).content, "Merci.");
   assert.equal(s.slice(0, -1).map((x) => x.content).join(" "), long);
+});
+
+const rscene = [
+  { speaker: "", text: "SCÈNE 1" },
+  { speaker: "PAUL", text: "Bonjour." },
+  { speaker: "ANNE", text: "Salut toi, comment vas-tu ce matin ?" },
+  { speaker: "", text: "Il sourit." },
+  { speaker: "ANNE", text: "Tu ne dis rien ?" },
+  { speaker: "", text: "SCÈNE 2" },
+  { speaker: "ANNE", text: "Au revoir." },
+];
+t("rehearsal starts: beginning, later scenes, my lines numbered", () => {
+  const s = rehearsalStarts(rscene, "ANNE");
+  assert.deepEqual(s.map((x) => x.kind), ["start", "line", "line", "scene", "line"]);
+  assert.equal(s[3].label, "SCÈNE 2");
+  assert.deepEqual(s.filter((x) => x.kind === "line").map((x) => x.n), [1, 2, 3]);
+});
+t("rehearsal withCue: backs up to the partner's line, never across a scene", () => {
+  assert.equal(withCue(rscene, 2, "ANNE"), 1);
+  assert.equal(withCue(rscene, 4, "ANNE"), 4); // previous spoken line is mine
+  assert.equal(withCue(rscene, 6, "ANNE"), 6); // scene heading first
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);

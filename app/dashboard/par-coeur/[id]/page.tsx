@@ -4,6 +4,7 @@ import { ArrowLeft, Drama, Play, Settings } from "lucide-react"
 import { createClient } from "@/lib/supabase/server"
 import { getI18n } from "@/lib/i18n/server"
 import { Button } from "@/components/ui/button"
+import { LastRehearsal } from "@/components/par-coeur/last-rehearsal"
 import { Countdown, MasteryBar } from "@/components/par-coeur/countdown"
 import { daysUntil, planDose, planSize, textMastery, KEEP_SIZE } from "@/lib/par-coeur"
 import { getTimeZone } from "@/lib/day-server"
@@ -114,6 +115,7 @@ export default async function TextPage({ params }: { params: Promise<{ id: strin
               {t.rehearsal}
             </Link>
           </Button>
+          <LastRehearsal textId={text.id} />
         </div>
       </div>
 

@@ -514,7 +514,7 @@ export interface TheatreSequence extends TheatrePassage {
 export const SEQUENCE_MAX_LINES = 5
 export const SEQUENCE_MAX_WORDS = 60
 
-const isHeading = (t: string) => /^(acte|act|sc[eè]ne|scene|tableau|prologue|[ée]pilogue)\b/iu.test(t)
+export const isHeading = (t: string) => /^(acte|act|sc[eè]ne|scene|tableau|prologue|[ée]pilogue)\b/iu.test(t)
 
 /**
  * Group the character's lines into short dialogue sequences (about 5 of
@@ -586,4 +586,46 @@ export function buildTheatreSequences(
   }
   close()
   return out
+}
+
+/** Where a rehearsal can start: the beginning, each scene heading, each of my lines. */
+export interface RehearsalStart {
+  index: number
+  kind: "start" | "scene" | "line"
+  label: string
+  /** For "line": 1-based number among my lines. */
+  n?: number
+}
+
+export function rehearsalStarts(lines: ScriptLine[], me: string): RehearsalStart[] {
+  const out: RehearsalStart[] = [{ index: 0, kind: "start", label: "" }]
+  let mine = 0
+  lines.forEach((l, i) => {
+    if (!l.speaker && isHeading(l.text)) {
+      if (i > 0) out.push({ index: i, kind: "scene", label: l.text.trim() })
+    } else if (l.speaker === me) {
+      mine += 1
+      const ws = l.text.split(/\s+/).filter(Boolean)
+      const label = ws.slice(0, 6).join(" ") + (ws.length > 6 ? "…" : "")
+      out.push({ index: i, kind: "line", label, n: mine })
+    }
+  })
+  return out
+}
+
+/**
+ * Start a little before the chosen line so the user hears the cue:
+ * back up to the previous spoken line that is not theirs, unless a scene
+ * heading comes first.
+ */
+export function withCue(lines: ScriptLine[], index: number, me: string): number {
+  for (let i = index - 1; i >= 0; i--) {
+    const l = lines[i]
+    if (!l.speaker) {
+      if (isHeading(l.text)) return index
+      continue
+    }
+    return l.speaker === me ? index : i
+  }
+  return index
 }
