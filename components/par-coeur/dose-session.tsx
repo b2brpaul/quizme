@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { toast } from "sonner"
 import { Check, Eye, Mic, Share2, Square, Volume2, X } from "lucide-react"
@@ -15,6 +15,7 @@ import { VoicePicker } from "@/components/par-coeur/voice-picker"
 import { Milestone } from "@/components/par-coeur/milestone"
 import { crossedMilestone } from "@/lib/milestones"
 import { shareProgressImage } from "@/lib/share-card"
+import { Coach, type KeepJournalEntry } from "@/components/par-coeur/coach"
 import { DailyLoop } from "@/components/par-coeur/daily-loop"
 import { ReminderPrompt } from "@/components/pwa/reminder-prompt"
 import {
@@ -42,11 +43,12 @@ interface Props {
   /** Passages still planned today after this Keep. */
   remaining?: number
   targetDate?: string | null
+  kind?: string
 }
 
 type Phase = "practice" | "revealed" | "graded"
 
-export function DoseSession({ textId, title, daysLeft, queue, allPassages, remaining = 0, targetDate = null }: Props) {
+export function DoseSession({ textId, title, daysLeft, queue, allPassages, remaining = 0, targetDate = null, kind = "other" }: Props) {
   const { dict, locale } = useI18n()
   const t = dict.parCoeur
   const [index, setIndex] = useState(0)
@@ -57,6 +59,9 @@ export function DoseSession({ textId, title, daysLeft, queue, allPassages, remai
   const [result, setResult] = useState<RecitationResult | null>(null)
   const [updates, setUpdates] = useState<Record<string, Partial<TextPassage>>>({})
   const [done, setDone] = useState(queue.length === 0)
+  // What happened to each passage, for the coach at the end.
+  const [journal, setJournal] = useState<KeepJournalEntry[]>([])
+  const missedWords = useRef<Set<string>>(new Set())
 
   const passage = queue[index]
   const dialogue = passage?.dialogue && passage.dialogue.length > 0 ? passage.dialogue : null
@@ -98,7 +103,7 @@ export function DoseSession({ textId, title, daysLeft, queue, allPassages, remai
     setResult(null)
   }
 
-  async function finishPassage(success: boolean) {
+  async function finishPassage(success: boolean, missCount: number = misses) {
     const now = new Date()
     const newBox = success ? Math.min(passage.leitner_box + 1, 7) : 1
     const next = success ? nextReviewAt(newBox, daysLeft, now) : new Date(now.getTime() + DAY_MS)
@@ -110,6 +115,14 @@ export function DoseSession({ textId, title, daysLeft, queue, allPassages, remai
       correct_count: passage.correct_count + (success ? 1 : 0),
     }
     setUpdates((u) => ({ ...u, [passage.id]: patch }))
+    const entry: KeepJournalEntry = {
+      text: passage.content,
+      success,
+      misses: missCount,
+      missedWords: [...missedWords.current].slice(0, 40),
+    }
+    setJournal((j) => [...j, entry])
+    missedWords.current = new Set()
     const supabase = createClient()
     // Atomic update + history row (migration 011). Until it is applied,
     // fall back to the plain update so practice is never lost.
@@ -144,7 +157,7 @@ export function DoseSession({ textId, title, daysLeft, queue, allPassages, remai
     const m = misses + 1
     setMisses(m)
     if (m >= MAX_MISSES) {
-      void finishPassage(false)
+      void finishPassage(false, m)
       return
     }
     resetStep(Math.max(0, level - 1) as Level)
@@ -153,6 +166,7 @@ export function DoseSession({ textId, title, daysLeft, queue, allPassages, remai
   function check() {
     mic.stop()
     const r = compareRecitation(passage.content, typed)
+    for (const w of r.expected) if (!w.ok) missedWords.current.add(w.word)
     setResult(r)
     setPhase("graded")
   }
@@ -190,6 +204,7 @@ export function DoseSession({ textId, title, daysLeft, queue, allPassages, remai
           <DailyLoop passages={current} gain={mastery - masteryBefore} targetDate={targetDate} />
         </div>
         {milestone !== null && <Milestone value={milestone} />}
+        <Coach journal={journal} kind={kind} daysLeft={daysLeft} mastery={mastery} />
         <ReminderPrompt />
         <div className="flex flex-wrap justify-center gap-3">
           <Button variant="outline" className="gap-2" onClick={share}>
