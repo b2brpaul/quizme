@@ -1,4 +1,6 @@
 import { redirect } from "next/navigation"
+import { isDueToday } from "@/lib/day"
+import { getTimeZone } from "@/lib/day-server"
 import type { Card } from "@/types"
 import { createClient } from "@/lib/supabase/server"
 import { getI18n } from "@/lib/i18n/server"
@@ -7,6 +9,7 @@ import { MemoryScore } from "@/components/memory/memory-score"
 
 export async function generateMetadata() {
   const { dict } = await getI18n()
+  const tz = await getTimeZone()
   return { title: dict.stats.metaTitle }
 }
 
@@ -23,6 +26,7 @@ export default async function StatsPage() {
   if (!user) redirect("/login")
 
   const { dict } = await getI18n()
+  const tz = await getTimeZone()
   const now = new Date()
   const cutoff30 = new Date(now.getTime() - 30 * 86400000)
 
@@ -47,7 +51,7 @@ export default async function StatsPage() {
   // --- Core numbers ---
   const totalCards = cards.length
   const dueToday = cards.filter(
-    (c) => c.next_review_at && new Date(c.next_review_at) <= now
+    (c) => isDueToday(c.next_review_at, now, tz)
   ).length
   const mastered = cards.filter((c) => c.leitner_box === 7).length
 

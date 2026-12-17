@@ -5,7 +5,8 @@ import { getI18n } from "@/lib/i18n/server"
 import { Button } from "@/components/ui/button"
 import { NewTextForm } from "@/components/par-coeur/new-text-form"
 import { Countdown, MasteryBar } from "@/components/par-coeur/countdown"
-import { daysUntil, planDose, textMastery } from "@/lib/par-coeur"
+import { daysUntil, planDose, planSize, textMastery, KEEP_SIZE } from "@/lib/par-coeur"
+import { getTimeZone } from "@/lib/day-server"
 import type { LearnText } from "@/types"
 
 export default async function ParCoeurPage({
@@ -21,12 +22,13 @@ export default async function ParCoeurPage({
   if (!user) return null
   const { dict } = await getI18n()
   const t = dict.parCoeur
+  const tz = await getTimeZone()
 
   const [textsRes, passagesRes] = await Promise.all([
     supabase.from("texts").select("*").eq("user_id", user.id).order("created_at", { ascending: false }),
     supabase
       .from("text_passages")
-      .select("text_id, position, leitner_box, next_review_at, last_reviewed_at")
+      .select("text_id, position, leitner_box, next_review_at, last_reviewed_at, review_count")
       .eq("user_id", user.id),
   ])
   const texts = (textsRes.data ?? []) as LearnText[]
@@ -73,8 +75,8 @@ export default async function ParCoeurPage({
         {texts.map((text) => {
           const ps = passages.filter((p) => p.text_id === text.id)
           const mastery = textMastery(ps, now)
-          const plan = planDose(ps, text.target_date, now)
-          const todo = plan.review.length + plan.fresh.length
+          const plan = planDose(ps, text.target_date, now, tz)
+          const todo = Math.min(planSize(plan), KEEP_SIZE)
           return (
             <Link
               key={text.id}
@@ -87,10 +89,10 @@ export default async function ParCoeurPage({
                   <h3 className="truncate text-lg font-semibold">{text.title}</h3>
                   <p className="text-sm text-muted-foreground">
                     {t.passagesCount.replace("{n}", String(ps.length))}
-                    {todo > 0 && <> · <span className="font-medium text-indigo-700">{t.startDose.replace("{n}", String(todo))}</span></>}
+                    {todo > 0 && <> · <span className="font-medium text-indigo-700">{todo === 1 ? t.startDoseOne : t.startDose.replace("{n}", String(todo))}</span></>}
                   </p>
                 </div>
-                <Countdown daysLeft={daysUntil(text.target_date, now)} labels={t} />
+                <Countdown daysLeft={daysUntil(text.target_date, now, tz)} labels={t} />
               </div>
               <div className="mt-4 flex items-center gap-3">
                 <MasteryBar value={mastery} />

@@ -6,7 +6,8 @@ import { getI18n } from "@/lib/i18n/server"
 import { Button } from "@/components/ui/button"
 import { Countdown, MasteryBar } from "@/components/par-coeur/countdown"
 import { DeleteTextButton } from "@/components/par-coeur/delete-text-button"
-import { daysUntil, planDose, textMastery } from "@/lib/par-coeur"
+import { daysUntil, planDose, planSize, textMastery, KEEP_SIZE } from "@/lib/par-coeur"
+import { getTimeZone } from "@/lib/day-server"
 import { stageOf, type Stage } from "@/lib/memory"
 import type { LearnText, TextPassage } from "@/types"
 
@@ -23,6 +24,7 @@ export default async function TextPage({ params }: { params: Promise<{ id: strin
   const supabase = await createClient()
   const { dict } = await getI18n()
   const t = dict.parCoeur
+  const tz = await getTimeZone()
 
   const [textRes, passagesRes] = await Promise.all([
     supabase.from("texts").select("*").eq("id", id).maybeSingle(),
@@ -33,10 +35,10 @@ export default async function TextPage({ params }: { params: Promise<{ id: strin
   const passages = (passagesRes.data ?? []) as TextPassage[]
 
   const now = new Date()
-  const daysLeft = daysUntil(text.target_date, now)
+  const daysLeft = daysUntil(text.target_date, now, tz)
   const mastery = textMastery(passages, now)
-  const plan = planDose(passages, text.target_date, now)
-  const todo = plan.review.length + plan.fresh.length
+  const plan = planDose(passages, text.target_date, now, tz)
+  const todo = Math.min(planSize(plan), KEEP_SIZE)
   const unseen = passages.filter((p) => p.leitner_box === 0).length
 
   return (
@@ -64,7 +66,7 @@ export default async function TextPage({ params }: { params: Promise<{ id: strin
             <Button asChild size="lg" variant="secondary" className="gap-2 font-semibold">
               <Link href={`/dashboard/par-coeur/${text.id}/keep`}>
                 <Play className="h-4 w-4" />
-                {t.startDose.replace("{n}", String(todo))}
+                {todo === 1 ? t.startDoseOne : t.startDose.replace("{n}", String(todo))}
               </Link>
             </Button>
           ) : (

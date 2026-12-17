@@ -4,7 +4,10 @@ import { createClient } from "@/lib/supabase/server"
 import { getI18n } from "@/lib/i18n/server"
 import { Countdown } from "@/components/par-coeur/countdown"
 import { WelcomeTour } from "@/components/onboarding/welcome-tour"
-import { daysUntil, planDose } from "@/lib/par-coeur"
+import { daysUntil, planDose, planSize, KEEP_SIZE } from "@/lib/par-coeur"
+import { isDueToday } from "@/lib/day"
+import { getTimeZone } from "@/lib/day-server"
+import { DOSE_SIZE } from "@/lib/memory"
 import { memorySnapshot, streakDays } from "@/lib/memory"
 import type { LearnText } from "@/types"
 
@@ -21,6 +24,7 @@ export default async function HomePage() {
   if (!user) return null
 
   const { dict } = await getI18n()
+  const tz = await getTimeZone()
   const h = dict.home
   const now = new Date()
 
@@ -29,7 +33,7 @@ export default async function HomePage() {
     supabase.from("texts").select("*").eq("user_id", user.id).order("target_date", { ascending: true, nullsFirst: false }),
     supabase
       .from("text_passages")
-      .select("text_id, position, leitner_box, next_review_at, last_reviewed_at")
+      .select("text_id, position, leitner_box, next_review_at, last_reviewed_at, review_count")
       .eq("user_id", user.id),
     supabase
       .from("cards")
@@ -47,14 +51,14 @@ export default async function HomePage() {
   const texts = (textsRes.data ?? []) as LearnText[]
   const passages = passagesRes.data ?? []
   const cards = (cardsRes.data ?? []).filter((c) => !c.archived_at)
-  const dueCards = cards.filter((c) => c.next_review_at && new Date(c.next_review_at) <= now).length
+  const dueCards = cards.filter((c) => isDueToday(c.next_review_at, now, tz)).length
   const streak = streakDays((historyRes.data ?? []).map((r) => r.reviewed_at as string), now)
   const memory = cards.length > 0 ? memorySnapshot(cards, now) : null
 
   const textTasks = texts
     .map((text) => {
-      const plan = planDose(passages.filter((p) => p.text_id === text.id), text.target_date, now)
-      return { text, todo: plan.review.length + plan.fresh.length }
+      const plan = planDose(passages.filter((p) => p.text_id === text.id), text.target_date, now, tz)
+      return { text, todo: planSize(plan) }
     })
     .filter((t) => t.todo > 0)
 
@@ -105,8 +109,8 @@ export default async function HomePage() {
                     icon={<Drama className="h-5 w-5" />}
                     kicker={dict.parCoeur.kinds[text.kind]}
                     title={text.title}
-                    detail={todo === 1 ? h.textTodoOne : h.textTodo.replace("{n}", String(todo))}
-                    badge={<Countdown daysLeft={daysUntil(text.target_date, now)} labels={dict.parCoeur} className="text-xs px-2.5" />}
+                    detail={keepDetail(todo, KEEP_SIZE, h)}
+                    badge={<Countdown daysLeft={daysUntil(text.target_date, now, tz)} labels={dict.parCoeur} className="text-xs px-2.5" />}
                     cta={h.start}
                   />
                 ))}
@@ -115,7 +119,8 @@ export default async function HomePage() {
                     href="/dashboard/train"
                     icon={<GraduationCap className="h-5 w-5" />}
                     kicker={h.examsLabel}
-                    title={dueCards === 1 ? h.cardsDueOne : h.cardsDue.replace("{n}", String(dueCards))}
+                    title={h.cardsKeep}
+                    detail={keepDetail(dueCards, DOSE_SIZE, { textTodo: h.cardsDue, textTodoOne: h.cardsDueOne, waiting: h.waiting })}
                     cta={h.start}
                   />
                 )}
@@ -182,6 +187,13 @@ export default async function HomePage() {
       )}
     </div>
   )
+}
+
+/** "3 passages" or "10 passages (25 en attente)": what one Keep holds. */
+function keepDetail(todo: number, size: number, l: { textTodo: string; textTodoOne: string; waiting: string }) {
+  const n = Math.min(todo, size)
+  const base = n === 1 ? l.textTodoOne : l.textTodo.replace("{n}", String(n))
+  return todo > size ? `${base} ${l.waiting.replace("{n}", String(todo - size))}` : base
 }
 
 function TaskRow({
