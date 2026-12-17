@@ -641,6 +641,11 @@ export const fr = {
   },
 
   stats: {
+    textsTitle: "Tes textes",
+    textsEmpty: "Aucun texte par cœur pour l'instant.",
+    examsTitle: "Examens",
+    engravedLabel: "souvenirs solides",
+    scoreEmpty: "Ton Score Mémoire apparaît après ton premier Keep : il compte ce que tu te rappellerais si on t'interrogeait maintenant.",
     metaTitle: "Progrès — Keepla",
     title: "Tes progrès",
     subtitle: "Ce que tu as retenu, et comment ta mémoire progresse.",
@@ -707,8 +712,8 @@ export const fr = {
     installFirst: "Pour recevoir les rappels sur iPhone : installe d'abord Keepla (bouton Partager, puis « Sur l'écran d'accueil »), ouvre l'app installée, puis reviens ici.",
     unsupported: "Ton navigateur ne gère pas encore les notifications web.",
     pushTitle: "Keepla",
-    pushBody: "{n} cartes à réviser ce soir — garde ton rythme 🔥",
-    pushBodyOne: "1 carte à réviser ce soir — garde ton rythme 🔥",
+    pushBody: "Ton Keep du jour t'attend : {n} choses à revoir. Quelques minutes suffisent.",
+    pushBodyOne: "Ton Keep du jour t'attend : 1 chose à revoir. Quelques minutes suffisent.",
   },
 }
 
@@ -1337,6 +1342,11 @@ export const en: Dictionary = {
   },
 
   stats: {
+    textsTitle: "Your texts",
+    textsEmpty: "No text to learn by heart yet.",
+    examsTitle: "Exams",
+    engravedLabel: "solid memories",
+    scoreEmpty: "Your Memory Score shows up after your first Keep: it counts what you would recall if asked right now.",
     metaTitle: "Progress — Keepla",
     title: "Your progress",
     subtitle: "What you remember, and how your memory is growing.",
@@ -1403,8 +1413,8 @@ export const en: Dictionary = {
     installFirst: "To get reminders on iPhone: install Keepla first (Share button, then 'Add to Home Screen'), open the installed app, then come back here.",
     unsupported: "Your browser doesn't support web notifications yet.",
     pushTitle: "Keepla",
-    pushBody: "{n} cards to review tonight — keep your streak 🔥",
-    pushBodyOne: "1 card to review tonight — keep your streak 🔥",
+    pushBody: "Your Keep is waiting: {n} things to review. A few minutes is enough.",
+    pushBodyOne: "Your Keep is waiting: 1 thing to review. A few minutes is enough.",
   },
 }
 

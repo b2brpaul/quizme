@@ -8,6 +8,7 @@ import { daysUntil, planDose, planSize, KEEP_SIZE } from "@/lib/par-coeur"
 import { isDueToday } from "@/lib/day"
 import { getTimeZone } from "@/lib/day-server"
 import { DOSE_SIZE } from "@/lib/memory"
+import { loadActivity } from "@/lib/activity-server"
 import { memorySnapshot, streakDays } from "@/lib/memory"
 import type { LearnText } from "@/types"
 
@@ -28,7 +29,7 @@ export default async function HomePage() {
   const h = dict.home
   const now = new Date()
 
-  const [profileRes, textsRes, passagesRes, cardsRes, historyRes] = await Promise.all([
+  const [profileRes, textsRes, passagesRes, cardsRes, activity] = await Promise.all([
     supabase.from("profiles").select("first_name").eq("id", user.id).single(),
     supabase.from("texts").select("*").eq("user_id", user.id).order("target_date", { ascending: true, nullsFirst: false }),
     supabase
@@ -39,12 +40,7 @@ export default async function HomePage() {
       .from("cards")
       .select("id, leitner_box, next_review_at, last_reviewed_at, archived_at")
       .eq("user_id", user.id),
-    supabase
-      .from("review_history")
-      .select("reviewed_at")
-      .eq("user_id", user.id)
-      .order("reviewed_at", { ascending: false })
-      .limit(1000),
+    loadActivity(supabase, user.id, 1000),
   ])
 
   const firstName = profileRes.data?.first_name as string | null | undefined
@@ -52,8 +48,10 @@ export default async function HomePage() {
   const passages = passagesRes.data ?? []
   const cards = (cardsRes.data ?? []).filter((c) => !c.archived_at)
   const dueCards = cards.filter((c) => isDueToday(c.next_review_at, now, tz)).length
-  const streak = streakDays((historyRes.data ?? []).map((r) => r.reviewed_at as string), now)
-  const memory = cards.length > 0 ? memorySnapshot(cards, now) : null
+  const streak = streakDays(activity.map((r) => r.reviewed_at), now, tz)
+  const snapshot = memorySnapshot([...cards, ...passages], now)
+  // "Tu sais 0 choses" says nothing: show the score once there is one (C4).
+  const memory = snapshot.score > 0 ? snapshot : null
 
   const textTasks = texts
     .map((text) => {

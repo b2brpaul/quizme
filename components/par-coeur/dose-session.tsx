@@ -104,8 +104,19 @@ export function DoseSession({ textId, title, daysLeft, queue, allPassages, remai
       correct_count: passage.correct_count + (success ? 1 : 0),
     }
     setUpdates((u) => ({ ...u, [passage.id]: patch }))
-    const { error } = await createClient().from("text_passages").update(patch).eq("id", passage.id)
-    if (error) toast.error(t.saveError)
+    const supabase = createClient()
+    // Atomic update + history row (migration 011). Until it is applied,
+    // fall back to the plain update so practice is never lost.
+    const { error: rpcError } = await supabase.rpc("record_passage_review", {
+      p_passage_id: passage.id,
+      p_success: success,
+      p_new_box: newBox,
+      p_next_review_at: patch.next_review_at,
+    })
+    if (rpcError) {
+      const { error } = await supabase.from("text_passages").update(patch).eq("id", passage.id)
+      if (error) toast.error(t.saveError)
+    }
 
     const nextIndex = index + 1
     if (nextIndex >= queue.length) {

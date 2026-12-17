@@ -6,6 +6,8 @@
 // box so that R is 90% when the card becomes due again: a card reviewed on
 // time is still known, an overdue one is slowly fading.
 
+import { DEFAULT_TZ, dayKey } from "./day.ts"
+
 export const LEITNER_INTERVAL_DAYS: Record<number, number> = {
   0: 0, 1: 1, 2: 2, 3: 4, 4: 8, 5: 16, 6: 32, 7: 64,
 }
@@ -83,17 +85,16 @@ export function memorySnapshot(cards: MemoryCard[], now: Date = new Date()): Mem
   return { score: Math.round(sum), fadingThisWeek: fading, stages }
 }
 
-function dayKey(d: Date): string {
-  return d.toISOString().slice(0, 10)
-}
-
-/** Consecutive days (ending today, or yesterday if nothing yet today) with a review. */
-export function streakDays(reviewDates: string[], now: Date = new Date()): number {
-  const days = new Set(reviewDates.map((d) => dayKey(new Date(d))))
-  const cursor = new Date(now)
-  if (!days.has(dayKey(cursor))) cursor.setUTCDate(cursor.getUTCDate() - 1)
+/** Consecutive days (ending today, or yesterday if nothing yet today) with a review, in the user's time zone. */
+export function streakDays(reviewDates: string[], now: Date = new Date(), tz: string = DEFAULT_TZ): number {
+  const days = new Set(reviewDates.map((d) => dayKey(new Date(d), tz)))
+  // Walk back one calendar day at a time (noon avoids DST edges).
+  const [y, m, d] = dayKey(now, tz).split("-").map(Number)
+  const cursor = new Date(Date.UTC(y, m - 1, d, 12))
+  const key = () => cursor.toISOString().slice(0, 10)
+  if (!days.has(key())) cursor.setUTCDate(cursor.getUTCDate() - 1)
   let streak = 0
-  while (days.has(dayKey(cursor))) {
+  while (days.has(key())) {
     streak++
     cursor.setUTCDate(cursor.getUTCDate() - 1)
   }

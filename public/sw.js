@@ -17,7 +17,7 @@ self.addEventListener("push", (event) => {
   }
 
   const title = data.title || "Keepla"
-  const url = (data.url || "/dashboard/train") + "?via=push"
+  const url = (data.url || "/dashboard") + "?via=push"
 
   event.waitUntil(
     self.registration.showNotification(title, {
@@ -32,7 +32,7 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close()
-  const url = (event.notification.data && event.notification.data.url) || "/dashboard/train"
+  const url = (event.notification.data && event.notification.data.url) || "/dashboard"
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {
