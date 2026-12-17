@@ -1,11 +1,10 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ArrowLeft, Drama, Play } from "lucide-react"
+import { ArrowLeft, Drama, Play, Settings } from "lucide-react"
 import { createClient } from "@/lib/supabase/server"
 import { getI18n } from "@/lib/i18n/server"
 import { Button } from "@/components/ui/button"
 import { Countdown, MasteryBar } from "@/components/par-coeur/countdown"
-import { DeleteTextButton } from "@/components/par-coeur/delete-text-button"
 import { daysUntil, planDose, planSize, textMastery, KEEP_SIZE } from "@/lib/par-coeur"
 import { getTimeZone } from "@/lib/day-server"
 import { stageOf, type Stage } from "@/lib/memory"
@@ -43,10 +42,40 @@ export default async function TextPage({ params }: { params: Promise<{ id: strin
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <Link href="/dashboard/par-coeur" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="h-4 w-4" />
-        {t.back}
-      </Link>
+      <div className="flex items-center justify-between gap-3">
+        <Link href="/dashboard/par-coeur" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="h-4 w-4" />
+          {t.back}
+        </Link>
+        <Link
+          href={`/dashboard/par-coeur/${text.id}/reglages`}
+          className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
+        >
+          <Settings className="h-4 w-4" />
+          {t.settings}
+        </Link>
+      </div>
+
+      {daysLeft === 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4">
+          <div>
+            <p className="font-semibold text-rose-900">{t.dayJTitle}</p>
+            <p className="text-sm text-rose-800">{t.dayJBody}</p>
+          </div>
+          <Button asChild className="gap-2 bg-rose-600 hover:bg-rose-700">
+            <Link href={`/dashboard/par-coeur/${text.id}/repetition`}>
+              <Drama className="h-4 w-4" />
+              {t.dayJCta}
+            </Link>
+          </Button>
+        </div>
+      )}
+      {daysLeft !== null && daysLeft < 0 && (
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+          <p className="font-semibold text-emerald-900">{t.pastTitle}</p>
+          <p className="text-sm text-emerald-800">{t.pastBody}</p>
+        </div>
+      )}
 
       <div className="rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 p-6 text-white shadow-lg">
         <div className="flex items-start justify-between gap-3">
@@ -88,11 +117,15 @@ export default async function TextPage({ params }: { params: Promise<{ id: strin
         </div>
       </div>
 
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold">
-          {t.allPassages} <span className="text-muted-foreground font-normal">({passages.length})</span>
-        </h2>
-        <ol className="space-y-2">
+      {/* Folded by default: a long play has hundreds of passages. */}
+      <details className="group space-y-3">
+        <summary className="cursor-pointer list-none text-lg font-semibold marker:hidden">
+          <span className="inline-flex items-center gap-2">
+            <span className="text-indigo-600 transition group-open:rotate-90">›</span>
+            {t.showPassages.replace("{n}", String(passages.length))}
+          </span>
+        </summary>
+        <ol className="mt-3 space-y-2">
           {passages.map((p) => (
             <li key={p.id} className="flex gap-3 rounded-xl border border-border bg-white p-3">
               <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${STAGE_DOT[stageOf(p.leitner_box)]}`} title={dict.memory.stages[stageOf(p.leitner_box)]} />
@@ -108,9 +141,7 @@ export default async function TextPage({ params }: { params: Promise<{ id: strin
             </li>
           ))}
         </ol>
-      </section>
-
-      <DeleteTextButton textId={text.id} />
+      </details>
     </div>
   )
 }

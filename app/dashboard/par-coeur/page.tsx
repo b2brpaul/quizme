@@ -35,6 +35,9 @@ export default async function ParCoeurPage({
   const texts = (textsRes.data ?? []) as LearnText[]
   const passages = passagesRes.data ?? []
   const now = new Date()
+  const isPast = (x: LearnText) => (daysUntil(x.target_date, now, tz) ?? 0) < 0
+  const current = texts.filter((x) => !isPast(x))
+  const finished = texts.filter(isPast)
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -73,8 +76,18 @@ export default async function ParCoeurPage({
         </div>
       )}
 
-      <div className="grid gap-3">
-        {texts.map((text) => {
+      {[
+        { label: t.inProgress, group: current },
+        { label: t.finished, group: finished },
+      ]
+        .filter(({ group }) => group.length > 0)
+        .map(({ label, group }) => (
+          <section key={label} className="space-y-3">
+            {finished.length > 0 && (
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{label}</h2>
+            )}
+            <div className="grid gap-3">
+        {group.map((text) => {
           const ps = passages.filter((p) => p.text_id === text.id)
           const mastery = textMastery(ps, now)
           const plan = planDose(ps, text.target_date, now, tz)
@@ -103,7 +116,9 @@ export default async function ParCoeurPage({
             </Link>
           )
         })}
-      </div>
+            </div>
+          </section>
+        ))}
     </div>
   )
 }

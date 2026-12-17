@@ -53,7 +53,9 @@ export default async function HomePage() {
   // "Tu sais 0 choses" says nothing: show the score once there is one (C4).
   const memory = snapshot.score > 0 ? snapshot : null
 
+  // A text whose day J has passed leaves "today" (it lives on in the Bibliothèque).
   const textTasks = texts
+    .filter((text) => (daysUntil(text.target_date, now, tz) ?? 0) >= 0)
     .map((text) => {
       const plan = planDose(passages.filter((p) => p.text_id === text.id), text.target_date, now, tz)
       return { text, todo: planSize(plan) }
