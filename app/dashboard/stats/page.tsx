@@ -155,6 +155,7 @@ export default async function StatsPage() {
         <Metric value={String(reviews30)} label={s.reviewsLabel} />
         <Metric value={String(engraved)} label={s.engravedLabel} tone="text-indigo-600" />
       </div>
+      <p className="-mt-4 text-xs text-muted-foreground">{s.streakJoker}</p>
 
       {/* Heatmap */}
       <div className="rounded-xl border border-border bg-card p-5">

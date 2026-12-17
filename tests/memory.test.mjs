@@ -35,7 +35,16 @@ t("stages", () => {
   assert.deepEqual([0, 1, 2, 4, 5, 6, 7].map(stageOf), ["new", "fragile", "growing", "growing", "solid", "solid", "engraved"]);
 });
 t("streak counts back from today or yesterday", () => {
-  assert.equal(streakDays([daysAgo(0), daysAgo(1), daysAgo(2), daysAgo(4)], now), 3);
+  // Weekly joker: one missed day (3) is forgiven, it doesn't count.
+  assert.equal(streakDays([daysAgo(0), daysAgo(1), daysAgo(2), daysAgo(4)], now), 4);
+  // Two misses within a week: the second breaks the streak.
+  assert.equal(streakDays([daysAgo(0), daysAgo(2), daysAgo(4)], now), 2);
+  // Two misses a week apart: both forgiven.
+  assert.equal(streakDays([0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 15].map(daysAgo), now), 14);
+  // Missed yesterday, not done yet today: the streak is still alive.
+  assert.equal(streakDays([daysAgo(2), daysAgo(3)], now), 2);
+  // Two days in a row missed: broken.
+  assert.equal(streakDays([daysAgo(0), daysAgo(3)], now), 1);
   assert.equal(streakDays([daysAgo(1), daysAgo(2)], now), 2);
   assert.equal(streakDays([daysAgo(3)], now), 0);
 });

@@ -1,5 +1,6 @@
 import { splitPassages, maskPassage, compareRecitation, daysUntil, newPerDay, startLevel, nextReviewAt, textMastery, planDose, parseScript, listCharacters, buildTheatrePassages, scriptToText, splitDirections, buildTheatreSequences, keepQueue, planSize, KEEP_SIZE, rehearsalStarts, withCue, tomorrowSize, readyForecast } from "../lib/par-coeur.ts";
 import { dayKey, endOfDay, isDueToday, daysBetween } from "../lib/day.ts";
+import { crossedMilestone } from "../lib/milestones.ts";
 import assert from "node:assert";
 
 let pass = 0, fail = 0;
@@ -264,6 +265,14 @@ t("tomorrow: a passage due tomorrow plus tomorrow's new ones", () => {
     { position: 2, leitner_box: 0, next_review_at: null, last_reviewed_at: null },
   ];
   assert.equal(tomorrowSize(ps, null, now, "Europe/Paris"), 3);
+});
+
+t("milestones: highest crossed only, none when flat", () => {
+  assert.equal(crossedMilestone(20, 30), 25);
+  assert.equal(crossedMilestone(20, 80), 75);
+  assert.equal(crossedMilestone(85, 92), 90);
+  assert.equal(crossedMilestone(50, 50), null);
+  assert.equal(crossedMilestone(26, 49), null);
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);

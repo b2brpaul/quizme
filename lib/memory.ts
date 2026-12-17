@@ -92,11 +92,29 @@ export function streakDays(reviewDates: string[], now: Date = new Date(), tz: st
   const [y, m, d] = dayKey(now, tz).split("-").map(Number)
   const cursor = new Date(Date.UTC(y, m - 1, d, 12))
   const key = () => cursor.toISOString().slice(0, 10)
-  if (!days.has(key())) cursor.setUTCDate(cursor.getUTCDate() - 1)
+  const back = () => cursor.setUTCDate(cursor.getUTCDate() - 1)
+  if (!days.has(key())) back()
+  // Weekly joker: one missed day per 7 days does not break the streak,
+  // as long as the day before it was active. Missed days don't count.
   let streak = 0
-  while (days.has(key())) {
-    streak++
-    cursor.setUTCDate(cursor.getUTCDate() - 1)
+  let walked = 0
+  let lastJoker = -Infinity
+  for (;;) {
+    if (days.has(key())) {
+      streak++
+    } else {
+      back()
+      walked++
+      const canJoker = walked - lastJoker >= STREAK_JOKER_EVERY && days.has(key())
+      if (!canJoker) break
+      lastJoker = walked
+      continue
+    }
+    back()
+    walked++
   }
   return streak
 }
+
+/** One missed day is forgiven per this many days. */
+export const STREAK_JOKER_EVERY = 7

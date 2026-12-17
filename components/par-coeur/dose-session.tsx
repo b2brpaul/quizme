@@ -12,6 +12,9 @@ import { useI18n } from "@/components/i18n/locale-provider"
 import { Countdown, MasteryBar } from "@/components/par-coeur/countdown"
 import { speak, stopSpeaking, useRecognition } from "@/components/par-coeur/speech"
 import { VoicePicker } from "@/components/par-coeur/voice-picker"
+import { Milestone } from "@/components/par-coeur/milestone"
+import { crossedMilestone } from "@/lib/milestones"
+import { shareProgressImage } from "@/lib/share-card"
 import { DailyLoop } from "@/components/par-coeur/daily-loop"
 import { ReminderPrompt } from "@/components/pwa/reminder-prompt"
 import {
@@ -65,6 +68,7 @@ export function DoseSession({ textId, title, daysLeft, queue, allPassages, remai
   const current = useMemo(() => allPassages.map((p) => ({ ...p, ...updates[p.id] })), [allPassages, updates])
   const mastery = useMemo(() => textMastery(current), [current])
   const [masteryBefore] = useState(() => textMastery(allPassages))
+  const milestone = crossedMilestone(masteryBefore, mastery)
 
   const mic = useRecognition(locale, setTyped)
 
@@ -157,7 +161,10 @@ export function DoseSession({ textId, title, daysLeft, queue, allPassages, remai
     const d = daysLeft !== null && daysLeft > 0 ? t.daysLeft.replace("{n}", String(daysLeft)) : ""
     const text = t.shareText.replace("{p}", String(mastery)).replace("{t}", title).replace("{d}", d).trim()
     try {
-      if (navigator.share) {
+      const file = await shareProgressImage({ title, mastery, daysLeft, labels: t }).catch(() => null)
+      if (file && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], text })
+      } else if (navigator.share) {
         await navigator.share({ text, url: window.location.origin })
       } else {
         await navigator.clipboard.writeText(`${text} ${window.location.origin}`)
@@ -182,11 +189,12 @@ export function DoseSession({ textId, title, daysLeft, queue, allPassages, remai
           <MasteryBar value={mastery} className="mt-3" />
           <DailyLoop passages={current} gain={mastery - masteryBefore} targetDate={targetDate} />
         </div>
+        {milestone !== null && <Milestone value={milestone} />}
         <ReminderPrompt />
         <div className="flex flex-wrap justify-center gap-3">
           <Button variant="outline" className="gap-2" onClick={share}>
             <Share2 className="h-4 w-4" />
-            {t.share}
+            {t.shareImage}
           </Button>
           {remaining > 0 && (
             <Button asChild variant="outline">
