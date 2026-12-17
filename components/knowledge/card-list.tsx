@@ -32,16 +32,18 @@ interface CardListProps {
   initialCards: Card[]
   initialFolders: Folder[]
   dueCount?: number
+  /** Open the "new card" form right away (from the Add screen). */
+  openCreate?: boolean
 }
 
-export function CardList({ initialCards, initialFolders, dueCount = 0 }: CardListProps) {
+export function CardList({ initialCards, initialFolders, dueCount = 0, openCreate = false }: CardListProps) {
   const [cards, setCards] = useState<Card[]>(initialCards)
   const [folders, setFolders] = useState<Folder[]>(initialFolders)
   const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null)
   const [search, setSearch] = useState("")
   const [sort, setSort] = useState<SortOption>("created_desc")
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid")
-  const [showCardForm, setShowCardForm] = useState(false)
+  const [showCardForm, setShowCardForm] = useState(openCreate)
   const [editingCard, setEditingCard] = useState<Card | null>(null)
   const [showSidebar, setShowSidebar] = useState(false)
   const supabase = createClient()

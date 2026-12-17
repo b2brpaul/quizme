@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server"
 import { getI18n } from "@/lib/i18n/server"
 import { Button } from "@/components/ui/button"
 import { NewTextForm } from "@/components/par-coeur/new-text-form"
+import { LibraryTabs } from "@/components/layout/library-tabs"
 import { Countdown, MasteryBar } from "@/components/par-coeur/countdown"
 import { daysUntil, planDose, planSize, textMastery, KEEP_SIZE } from "@/lib/par-coeur"
 import { getTimeZone } from "@/lib/day-server"
@@ -37,6 +38,7 @@ export default async function ParCoeurPage({
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
+      <LibraryTabs />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{t.title}</h1>

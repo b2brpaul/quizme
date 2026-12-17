@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { ArrowRight, CheckCircle2, Drama, Flame, GraduationCap, Plus, TrendingUp } from "lucide-react"
+import { ArrowRight, CheckCircle2, Drama, Flame, GraduationCap, TrendingUp } from "lucide-react"
 import { createClient } from "@/lib/supabase/server"
 import { getI18n } from "@/lib/i18n/server"
 import { Countdown } from "@/components/par-coeur/countdown"
@@ -161,26 +161,6 @@ export default async function HomePage() {
             </Link>
           )}
 
-          {/* Add something */}
-          <section className="space-y-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{h.addTitle}</h2>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <ChoiceTile
-                href="/dashboard/par-coeur?new=1"
-                icon={<Plus className="h-5 w-5" />}
-                title={h.addText}
-                body={h.addTextSub}
-                compact
-              />
-              <ChoiceTile
-                href="/dashboard/knowledge"
-                icon={<Plus className="h-5 w-5" />}
-                title={h.addCards}
-                body={h.addCardsSub}
-                compact
-              />
-            </div>
-          </section>
         </>
       )}
     </div>

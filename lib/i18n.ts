@@ -35,7 +35,26 @@ export const fr = {
     parCoeur: "Par cœur",
     exams: "Examens",
     progress: "Progrès",
-    backToCards: "Examens",
+    backToCards: "Cartes",
+    today: "Aujourd'hui",
+    library: "Bibliothèque",
+    add: "Ajouter",
+    libraryTexts: "Textes",
+    libraryCards: "Cartes",
+  },
+
+  add: {
+    title: "Ajouter",
+    subtitle: "Qu'est-ce que tu veux retenir ?",
+    text: "Un texte à savoir par cœur",
+    textSub: "Rôle, discours, oral, pitch… Colle-le, prends-le en photo ou importe un PDF.",
+    cardsTitle: "Des cartes de révision",
+    card: "Écrire une carte",
+    cardSub: "Une question, une réponse.",
+    generate: "Générer des cartes avec l'IA",
+    generateSub: "Depuis tes notes ou un cours.",
+    import: "Importer",
+    importSub: "Un deck Anki ou un fichier CSV.",
   },
 
   menu: {
@@ -475,7 +494,7 @@ export const fr = {
   },
 
   knowledge: {
-    title: "Examens",
+    title: "Cartes de révision",
     subtitle: "Tes cartes de révision. Keepla te les repose au bon moment.",
     trainCta: "S'entraîner ({n})",
     trainCtaNone: "S'entraîner",
@@ -736,7 +755,26 @@ export const en: Dictionary = {
     parCoeur: "By heart",
     exams: "Exams",
     progress: "Progress",
-    backToCards: "Exams",
+    backToCards: "Cards",
+    today: "Today",
+    library: "Library",
+    add: "Add",
+    libraryTexts: "Texts",
+    libraryCards: "Cards",
+  },
+
+  add: {
+    title: "Add",
+    subtitle: "What do you want to remember?",
+    text: "A text to learn by heart",
+    textSub: "A role, a speech, an oral exam, a pitch… Paste it, snap it or import a PDF.",
+    cardsTitle: "Review cards",
+    card: "Write a card",
+    cardSub: "One question, one answer.",
+    generate: "Generate cards with AI",
+    generateSub: "From your notes or a course.",
+    import: "Import",
+    importSub: "An Anki deck or a CSV file.",
   },
 
   menu: {
@@ -1176,7 +1214,7 @@ export const en: Dictionary = {
   },
 
   knowledge: {
-    title: "Exams",
+    title: "Review cards",
     subtitle: "Your review cards. Keepla asks them again at the right moment.",
     trainCta: "Train ({n})",
     trainCtaNone: "Train",
