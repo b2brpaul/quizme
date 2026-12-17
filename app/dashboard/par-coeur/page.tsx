@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server"
 import { getI18n } from "@/lib/i18n/server"
 import { Button } from "@/components/ui/button"
 import { NewTextForm } from "@/components/par-coeur/new-text-form"
+import { LibraryTabs } from "@/components/layout/library-tabs"
 import { Countdown, MasteryBar } from "@/components/par-coeur/countdown"
 import { daysUntil, planDose, planSize, textMastery, KEEP_SIZE } from "@/lib/par-coeur"
 import { getTimeZone } from "@/lib/day-server"
@@ -12,9 +13,9 @@ import type { LearnText } from "@/types"
 export default async function ParCoeurPage({
   searchParams,
 }: {
-  searchParams: Promise<{ new?: string }>
+  searchParams: Promise<{ new?: string; text?: string; title?: string }>
 }) {
-  const { new: showNew } = await searchParams
+  const { new: showNew, text: sharedText, title: sharedTitle } = await searchParams
   const supabase = await createClient()
   const {
     data: { user },
@@ -34,9 +35,13 @@ export default async function ParCoeurPage({
   const texts = (textsRes.data ?? []) as LearnText[]
   const passages = passagesRes.data ?? []
   const now = new Date()
+  const isPast = (x: LearnText) => (daysUntil(x.target_date, now, tz) ?? 0) < 0
+  const current = texts.filter((x) => !isPast(x))
+  const finished = texts.filter(isPast)
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
+      <LibraryTabs />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{t.title}</h1>
@@ -60,7 +65,7 @@ export default async function ParCoeurPage({
               <p className="text-sm text-muted-foreground">{t.emptyBody}</p>
             </div>
           )}
-          <NewTextForm />
+          <NewTextForm initialText={sharedText} initialTitle={sharedTitle} />
           {showNew && texts.length > 0 && (
             <div className="text-right">
               <Link href="/dashboard/par-coeur" className="text-sm text-muted-foreground hover:underline">
@@ -71,8 +76,18 @@ export default async function ParCoeurPage({
         </div>
       )}
 
-      <div className="grid gap-3">
-        {texts.map((text) => {
+      {[
+        { label: t.inProgress, group: current },
+        { label: t.finished, group: finished },
+      ]
+        .filter(({ group }) => group.length > 0)
+        .map(({ label, group }) => (
+          <section key={label} className="space-y-3">
+            {finished.length > 0 && (
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{label}</h2>
+            )}
+            <div className="grid gap-3">
+        {group.map((text) => {
           const ps = passages.filter((p) => p.text_id === text.id)
           const mastery = textMastery(ps, now)
           const plan = planDose(ps, text.target_date, now, tz)
@@ -101,7 +116,9 @@ export default async function ParCoeurPage({
             </Link>
           )
         })}
-      </div>
+            </div>
+          </section>
+        ))}
     </div>
   )
 }

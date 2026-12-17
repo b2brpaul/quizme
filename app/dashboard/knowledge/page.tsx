@@ -1,10 +1,16 @@
 import { createClient } from "@/lib/supabase/server"
 import { CardList } from "@/components/knowledge/card-list"
+import { LibraryTabs } from "@/components/layout/library-tabs"
 import { Card, Folder } from "@/types"
 import { isDueToday } from "@/lib/day"
 import { getTimeZone } from "@/lib/day-server"
 
-export default async function KnowledgePage() {
+export default async function KnowledgePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ new?: string }>
+}) {
+  const { new: openCreate } = await searchParams
   const supabase = await createClient()
   const {
     data: { user },
@@ -34,10 +40,14 @@ export default async function KnowledgePage() {
   const dueCount = activeCards.filter((c) => isDueToday(c.next_review_at, now, tz)).length
 
   return (
+    <div className="space-y-4">
+    <LibraryTabs />
     <CardList
       initialCards={activeCards}
       initialFolders={(folders ?? []) as Folder[]}
       dueCount={dueCount}
+      openCreate={openCreate === "1"}
     />
+    </div>
   )
 }

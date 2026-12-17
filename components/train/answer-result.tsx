@@ -38,13 +38,11 @@ export function AnswerResult({
       <div className="w-full max-w-2xl mx-auto space-y-4">
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
           <p className="text-sm font-medium text-amber-800">
-            {selfEvaluateReason === "api_key_missing"
-              ? dict.train.selfEvalApiKey
-              : selfEvaluateReason === "monthly_ai_limit"
-                ? dict.train.selfEvalMonthly
-                : selfEvaluateReason === "daily_ai_limit"
-                  ? dict.train.selfEvalDaily
-                  : dict.train.selfEvalFailed.replace("{reason}", selfEvaluateReason ?? dict.train.unknownError)}
+            {selfEvaluateReason === "monthly_ai_limit"
+              ? dict.train.selfEvalMonthly
+              : selfEvaluateReason === "daily_ai_limit"
+                ? dict.train.selfEvalDaily
+                : dict.train.selfEvalFailed}
           </p>
         </div>
 

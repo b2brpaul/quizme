@@ -1,13 +1,15 @@
 import Link from "next/link"
-import { ArrowRight, CheckCircle2, Drama, Flame, GraduationCap, Plus, TrendingUp } from "lucide-react"
+import { ArrowRight, CheckCircle2, Drama, Flame, GraduationCap, TrendingUp } from "lucide-react"
 import { createClient } from "@/lib/supabase/server"
 import { getI18n } from "@/lib/i18n/server"
 import { Countdown } from "@/components/par-coeur/countdown"
-import { WelcomeTour } from "@/components/onboarding/welcome-tour"
-import { daysUntil, planDose, planSize, KEEP_SIZE } from "@/lib/par-coeur"
+import { StartSample } from "@/components/onboarding/start-sample"
+import { daysUntil, planDose, planSize, tomorrowSize, KEEP_SIZE } from "@/lib/par-coeur"
+import { tomorrowLabel } from "@/lib/par-coeur-labels"
 import { isDueToday } from "@/lib/day"
 import { getTimeZone } from "@/lib/day-server"
 import { DOSE_SIZE } from "@/lib/memory"
+import { loadActivity } from "@/lib/activity-server"
 import { memorySnapshot, streakDays } from "@/lib/memory"
 import type { LearnText } from "@/types"
 
@@ -28,7 +30,7 @@ export default async function HomePage() {
   const h = dict.home
   const now = new Date()
 
-  const [profileRes, textsRes, passagesRes, cardsRes, historyRes] = await Promise.all([
+  const [profileRes, textsRes, passagesRes, cardsRes, activity] = await Promise.all([
     supabase.from("profiles").select("first_name").eq("id", user.id).single(),
     supabase.from("texts").select("*").eq("user_id", user.id).order("target_date", { ascending: true, nullsFirst: false }),
     supabase
@@ -39,12 +41,7 @@ export default async function HomePage() {
       .from("cards")
       .select("id, leitner_box, next_review_at, last_reviewed_at, archived_at")
       .eq("user_id", user.id),
-    supabase
-      .from("review_history")
-      .select("reviewed_at")
-      .eq("user_id", user.id)
-      .order("reviewed_at", { ascending: false })
-      .limit(1000),
+    loadActivity(supabase, user.id, 1000),
   ])
 
   const firstName = profileRes.data?.first_name as string | null | undefined
@@ -52,23 +49,29 @@ export default async function HomePage() {
   const passages = passagesRes.data ?? []
   const cards = (cardsRes.data ?? []).filter((c) => !c.archived_at)
   const dueCards = cards.filter((c) => isDueToday(c.next_review_at, now, tz)).length
-  const streak = streakDays((historyRes.data ?? []).map((r) => r.reviewed_at as string), now)
-  const memory = cards.length > 0 ? memorySnapshot(cards, now) : null
+  const streak = streakDays(activity.map((r) => r.reviewed_at), now, tz)
+  const snapshot = memorySnapshot([...cards, ...passages], now)
+  // "Tu sais 0 choses" says nothing: show the score once there is one (C4).
+  const memory = snapshot.score > 0 ? snapshot : null
 
+  // A text whose day J has passed leaves "today" (it lives on in the Bibliothèque).
   const textTasks = texts
+    .filter((text) => (daysUntil(text.target_date, now, tz) ?? 0) >= 0)
     .map((text) => {
       const plan = planDose(passages.filter((p) => p.text_id === text.id), text.target_date, now, tz)
       return { text, todo: planSize(plan) }
     })
     .filter((t) => t.todo > 0)
 
+  const tomorrowPassages = texts
+    .filter((text) => (daysUntil(text.target_date, now, tz) ?? 0) >= 0)
+    .reduce((n, text) => n + tomorrowSize(passages.filter((p) => p.text_id === text.id), text.target_date, now, tz), 0)
+
   const isNew = texts.length === 0 && cards.length === 0
   const hasTasks = textTasks.length > 0 || dueCards > 0
 
   return (
     <div className="mx-auto max-w-2xl space-y-8">
-      <WelcomeTour />
-
       <div>
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
           {firstName ? h.hello.replace("{name}", firstName) : h.helloAnon}
@@ -78,14 +81,14 @@ export default async function HomePage() {
 
       {isNew ? (
         <section className="space-y-3">
-          <h2 className="text-lg font-semibold">{h.welcomeTitle}</h2>
+          <StartSample />
+          <p className="pt-2 text-sm text-muted-foreground">{h.orYourOwn}</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <ChoiceTile
               href="/dashboard/par-coeur?new=1"
               icon={<Drama className="h-6 w-6" />}
               title={h.welcomeText}
               body={h.welcomeTextSub}
-              primary
             />
             <ChoiceTile
               href="/dashboard/knowledge"
@@ -131,6 +134,9 @@ export default async function HomePage() {
                 <div>
                   <p className="font-semibold text-emerald-900">{h.allDoneTitle}</p>
                   <p className="text-sm text-emerald-800">{h.allDoneBody}</p>
+                  {texts.length > 0 && (
+                    <p className="mt-1 text-sm font-medium text-emerald-900">{tomorrowLabel(dict.parCoeur, tomorrowPassages)}</p>
+                  )}
                 </div>
               </div>
             )}
@@ -163,26 +169,6 @@ export default async function HomePage() {
             </Link>
           )}
 
-          {/* Add something */}
-          <section className="space-y-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{h.addTitle}</h2>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <ChoiceTile
-                href="/dashboard/par-coeur?new=1"
-                icon={<Plus className="h-5 w-5" />}
-                title={h.addText}
-                body={h.addTextSub}
-                compact
-              />
-              <ChoiceTile
-                href="/dashboard/knowledge"
-                icon={<Plus className="h-5 w-5" />}
-                title={h.addCards}
-                body={h.addCardsSub}
-                compact
-              />
-            </div>
-          </section>
         </>
       )}
     </div>

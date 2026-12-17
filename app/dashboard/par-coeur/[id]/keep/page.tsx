@@ -43,6 +43,8 @@ export default async function TextDosePage({
       title={text.title}
       daysLeft={daysUntil(text.target_date, now, tz)}
       remaining={remaining}
+      targetDate={text.target_date}
+      kind={text.kind}
       queue={queue}
       allPassages={passages}
     />

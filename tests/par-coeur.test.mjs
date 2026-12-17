@@ -1,5 +1,6 @@
-import { splitPassages, maskPassage, compareRecitation, daysUntil, newPerDay, startLevel, nextReviewAt, textMastery, planDose, parseScript, listCharacters, buildTheatrePassages, scriptToText, splitDirections, buildTheatreSequences, keepQueue, planSize, KEEP_SIZE } from "../lib/par-coeur.ts";
+import { splitPassages, maskPassage, compareRecitation, daysUntil, newPerDay, startLevel, nextReviewAt, textMastery, planDose, parseScript, listCharacters, buildTheatrePassages, scriptToText, splitDirections, buildTheatreSequences, keepQueue, planSize, KEEP_SIZE, rehearsalStarts, withCue, tomorrowSize, readyForecast } from "../lib/par-coeur.ts";
 import { dayKey, endOfDay, isDueToday, daysBetween } from "../lib/day.ts";
+import { crossedMilestone } from "../lib/milestones.ts";
 import assert from "node:assert";
 
 let pass = 0, fail = 0;
@@ -225,6 +226,53 @@ t("sequences: a long speech is split into its own cards", () => {
   assert.equal(s[1].dialogue[0].mine, false);
   assert.equal(s.at(-1).content, "Merci.");
   assert.equal(s.slice(0, -1).map((x) => x.content).join(" "), long);
+});
+
+const rscene = [
+  { speaker: "", text: "SCÈNE 1" },
+  { speaker: "PAUL", text: "Bonjour." },
+  { speaker: "ANNE", text: "Salut toi, comment vas-tu ce matin ?" },
+  { speaker: "", text: "Il sourit." },
+  { speaker: "ANNE", text: "Tu ne dis rien ?" },
+  { speaker: "", text: "SCÈNE 2" },
+  { speaker: "ANNE", text: "Au revoir." },
+];
+t("rehearsal starts: beginning, later scenes, my lines numbered", () => {
+  const s = rehearsalStarts(rscene, "ANNE");
+  assert.deepEqual(s.map((x) => x.kind), ["start", "line", "line", "scene", "line"]);
+  assert.equal(s[3].label, "SCÈNE 2");
+  assert.deepEqual(s.filter((x) => x.kind === "line").map((x) => x.n), [1, 2, 3]);
+});
+t("rehearsal withCue: backs up to the partner's line, never across a scene", () => {
+  assert.equal(withCue(rscene, 2, "ANNE"), 1);
+  assert.equal(withCue(rscene, 4, "ANNE"), 4); // previous spoken line is mine
+  assert.equal(withCue(rscene, 6, "ANNE"), 6); // scene heading first
+});
+
+t("forecast: 12 unseen, 10 days left -> 2/day, ready at J-3", () => {
+  const ps = Array.from({ length: 12 }, () => ({ leitner_box: 0, next_review_at: null, last_reviewed_at: null }));
+  const target = new Date(now.getTime() + 10 * 86400000).toISOString().slice(0, 10);
+  const f = readyForecast(ps, target, now, "Europe/Paris");
+  assert.equal(f.daysNeeded, 7);
+  assert.equal(f.marginDays, 3);
+  assert.deepEqual(readyForecast([], null, now), { daysNeeded: 0, marginDays: null });
+});
+t("tomorrow: a passage due tomorrow plus tomorrow's new ones", () => {
+  const tomorrowNoon = new Date(now.getTime() + 86400000).toISOString();
+  const ps = [
+    { position: 0, leitner_box: 1, next_review_at: tomorrowNoon, last_reviewed_at: now.toISOString(), review_count: 1 },
+    { position: 1, leitner_box: 0, next_review_at: null, last_reviewed_at: null },
+    { position: 2, leitner_box: 0, next_review_at: null, last_reviewed_at: null },
+  ];
+  assert.equal(tomorrowSize(ps, null, now, "Europe/Paris"), 3);
+});
+
+t("milestones: highest crossed only, none when flat", () => {
+  assert.equal(crossedMilestone(20, 30), 25);
+  assert.equal(crossedMilestone(20, 80), 75);
+  assert.equal(crossedMilestone(85, 92), 90);
+  assert.equal(crossedMilestone(50, 50), null);
+  assert.equal(crossedMilestone(26, 49), null);
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);

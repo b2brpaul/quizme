@@ -6,6 +6,8 @@
 // box so that R is 90% when the card becomes due again: a card reviewed on
 // time is still known, an overdue one is slowly fading.
 
+import { DEFAULT_TZ, dayKey } from "./day.ts"
+
 export const LEITNER_INTERVAL_DAYS: Record<number, number> = {
   0: 0, 1: 1, 2: 2, 3: 4, 4: 8, 5: 16, 6: 32, 7: 64,
 }
@@ -83,19 +85,60 @@ export function memorySnapshot(cards: MemoryCard[], now: Date = new Date()): Mem
   return { score: Math.round(sum), fadingThisWeek: fading, stages }
 }
 
-function dayKey(d: Date): string {
-  return d.toISOString().slice(0, 10)
-}
-
-/** Consecutive days (ending today, or yesterday if nothing yet today) with a review. */
-export function streakDays(reviewDates: string[], now: Date = new Date()): number {
-  const days = new Set(reviewDates.map((d) => dayKey(new Date(d))))
-  const cursor = new Date(now)
-  if (!days.has(dayKey(cursor))) cursor.setUTCDate(cursor.getUTCDate() - 1)
+/** Consecutive days (ending today, or yesterday if nothing yet today) with a review, in the user's time zone. */
+export function streakDays(reviewDates: string[], now: Date = new Date(), tz: string = DEFAULT_TZ): number {
+  const days = new Set(reviewDates.map((d) => dayKey(new Date(d), tz)))
+  // Walk back one calendar day at a time (noon avoids DST edges).
+  const [y, m, d] = dayKey(now, tz).split("-").map(Number)
+  const cursor = new Date(Date.UTC(y, m - 1, d, 12))
+  const key = () => cursor.toISOString().slice(0, 10)
+  const back = () => cursor.setUTCDate(cursor.getUTCDate() - 1)
+  if (!days.has(key())) back()
+  // Weekly joker: one missed day per 7 days does not break the streak,
+  // as long as the day before it was active. Missed days don't count.
   let streak = 0
-  while (days.has(dayKey(cursor))) {
-    streak++
-    cursor.setUTCDate(cursor.getUTCDate() - 1)
+  let walked = 0
+  let lastJoker = -Infinity
+  for (;;) {
+    if (days.has(key())) {
+      streak++
+    } else {
+      back()
+      walked++
+      const canJoker = walked - lastJoker >= STREAK_JOKER_EVERY && days.has(key())
+      if (!canJoker) break
+      lastJoker = walked
+      continue
+    }
+    back()
+    walked++
   }
   return streak
+}
+
+/** One missed day is forgiven per this many days. */
+export const STREAK_JOKER_EVERY = 7
+
+/**
+ * Is memory getting better? Accuracy over the last 30 days against the
+ * 30 days before. Null until both periods have enough reviews to mean
+ * something.
+ */
+export function accuracyTrend(
+  rows: { reviewed_at: string; ok: boolean }[],
+  now: Date = new Date(),
+  minPerPeriod = 20,
+): { current: number; previous: number; delta: number } | null {
+  const DAY = 86400000
+  const t = now.getTime()
+  const cur = rows.filter((r) => t - new Date(r.reviewed_at).getTime() < 30 * DAY)
+  const prev = rows.filter((r) => {
+    const age = t - new Date(r.reviewed_at).getTime()
+    return age >= 30 * DAY && age < 60 * DAY
+  })
+  if (cur.length < minPerPeriod || prev.length < minPerPeriod) return null
+  const pct = (xs: typeof rows) => Math.round((100 * xs.filter((x) => x.ok).length) / xs.length)
+  const current = pct(cur)
+  const previous = pct(prev)
+  return { current, previous, delta: current - previous }
 }

@@ -29,7 +29,7 @@ function buildPayload(locale: "fr" | "en", due: number) {
   return {
     title: dict.notifications.pushTitle,
     body,
-    url: "/dashboard/train",
+    url: "/dashboard",
   }
 }
 

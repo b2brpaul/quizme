@@ -6,6 +6,7 @@ import { Share2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { memorySnapshot, type MemoryCard } from "@/lib/memory"
 import { MemoryScore } from "@/components/memory/memory-score"
+import { ReminderPrompt } from "@/components/pwa/reminder-prompt"
 import { toast } from "sonner"
 import { createClient } from "@/lib/supabase/client"
 import { Card, EvaluationResult } from "@/types"
@@ -105,13 +106,9 @@ export function TrainingSession({
       if (response.status === 503) {
         // AI unavailable — switch to self-evaluate mode
         const errData = await response.json().catch(() => ({}))
-        // Show reason + actual message for debugging
-        const reason = errData.error === "api_key_missing"
-          ? "api_key_missing"
-          : errData.message
-            ? `ai_unavailable: ${errData.message}`
-            : "ai_unavailable"
-        setSelfEvaluateReason(reason)
+        // Technical detail for debugging only: the user gets a plain message.
+        console.error("AI evaluation unavailable:", errData.error, errData.message)
+        setSelfEvaluateReason("ai_unavailable")
         setSelfEvaluateMode(true)
         setState("reviewing")
         setLoading(false)
@@ -266,6 +263,7 @@ export function TrainingSession({
           </div>
         </div>
         <MemoryScore snapshot={memoryAfter} labels={dict.memory} compact />
+        <ReminderPrompt />
         <div className="flex flex-col sm:flex-row gap-3 w-full">
           <Button onClick={share} className="gap-2 flex-1" size="lg">
             <Share2 className="h-4 w-4" />

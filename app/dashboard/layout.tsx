@@ -4,6 +4,7 @@ import { TopBar } from "@/components/layout/top-bar"
 import { BottomNav } from "@/components/layout/nav-tabs"
 import { InstallPrompt } from "@/components/pwa/install-prompt"
 import { HideInSession, MainFrame } from "@/components/layout/session-chrome"
+import { SwRegister } from "@/components/pwa/sw-register"
 
 export default async function DashboardLayout({
   children,
@@ -21,6 +22,7 @@ export default async function DashboardLayout({
 
   return (
     <div className="min-h-screen bg-background">
+      <SwRegister />
       <HideInSession>
         <TopBar />
       </HideInSession>

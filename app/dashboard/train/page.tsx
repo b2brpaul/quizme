@@ -6,6 +6,7 @@ import { DOSE_SIZE, streakDays, type MemoryCard } from "@/lib/memory"
 import { dayKey, endOfDay } from "@/lib/day"
 import { getTimeZone } from "@/lib/day-server"
 import { SessionClose } from "@/components/layout/session-close"
+import { loadActivity } from "@/lib/activity-server"
 
 export default async function TrainPage() {
   const supabase = await createClient()
@@ -29,12 +30,7 @@ export default async function TrainPage() {
       .eq("user_id", user.id)
       .lte("next_review_at", endOfDay(new Date(), tz).toISOString())
       .order("next_review_at", { ascending: true }),
-    supabase
-      .from("review_history")
-      .select("reviewed_at")
-      .eq("user_id", user.id)
-      .order("reviewed_at", { ascending: false })
-      .limit(1000),
+    loadActivity(supabase, user.id, 1000),
   ])
 
   const allCards = (cardsRes.data ?? []).filter((c) => !c.archived_at)
@@ -51,7 +47,7 @@ export default async function TrainPage() {
 
   // A Keep: a short, finite session (most overdue first). The rest waits.
   const dose = dueCards.slice(0, DOSE_SIZE)
-  const reviewDates = (historyRes.data ?? []).map((h) => h.reviewed_at as string)
+  const reviewDates = historyRes.map((h) => h.reviewed_at)
   const today = dayKey(new Date(), tz)
   const reviewedToday = reviewDates.some((d) => dayKey(new Date(d), tz) === today)
 
@@ -69,7 +65,7 @@ export default async function TrainPage() {
       initialCards={dose}
       remainingDue={dueCards.length - dose.length}
       memoryCards={memoryCards}
-      streakBefore={streakDays(reviewDates)}
+      streakBefore={streakDays(reviewDates, new Date(), tz)}
       reviewedToday={reviewedToday}
     />
     </div>
