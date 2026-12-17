@@ -22,7 +22,7 @@ export const fr = {
   meta: {
     title: "Keepla — Par cœur, pour de bon",
     description:
-      "L'app de flashcards à répétition espacée : la méthode Leitner, une IA qui comprend tes réponses, 5 minutes par jour. Beta privée.",
+      "Apprends un texte par cœur pour une date : pièce, discours, oral, pitch. Quelques minutes par jour, prêt le jour J. Et tes fiches de révision pour les examens.",
   },
 
   auth: {
@@ -169,124 +169,77 @@ export const fr = {
 
   landing: {
     nav: {
-      start: "Commencer gratuitement",
+      start: "Commencer",
     },
     hero: {
-      badge: "Beta privée — rejoins les premiers testeurs",
-      title1: "80 % de ce que tu apprends",
-      title2: "est oublié",
-      title3: "dès demain.",
-      subA: "Keepla repose sur la ",
-      subStrong: "méthode Leitner",
-      subB:
-        " — le système de mémorisation utilisé depuis 50 ans par les étudiants en médecine et les polyglottes du monde entier.",
-      tagline: "Étudie plus intelligemment. Mémorise pour de bon.",
-      cta: "Rejoindre la beta — c'est gratuit",
-      ctaNote: "Sans carte bancaire · Gratuit pendant toute la beta",
-      stats: [
-        { value: "7", label: "Boîtes mémoire" },
-        { value: "IA", label: "Correction de tes réponses" },
-        { value: "∞", label: "Matières" },
-        { value: "🔒", label: "Privé par conception" },
-      ],
+      badge: "Beta gratuite",
+      title1: "Ton texte par cœur,",
+      title2: "le jour J.",
+      sub: "Une pièce, un discours, un oral, un pitch. Colle ton texte, choisis ta date : Keepla te donne chaque jour un Keep de quelques minutes, jusqu'à ce que tu le saches sans le regarder.",
+      cta: "Apprendre mon texte",
+      ctaNote: "Gratuit pendant la beta · Sans carte bancaire",
+      uses: ["Théâtre", "Discours", "Oral", "Pitch"],
+    },
+    demo: {
+      title: "Un passage, quatre niveaux",
+      levels: ["Lis", "1 mot sur 4 caché", "Premières lettres", "Page blanche"],
+      sample: "Demain, dès l'aube, à l'heure où blanchit la campagne,",
     },
     loginCard: {
       title: "Commence en 10 secondes",
-      subtitle: "Instantané · Gratuit pendant la beta · Aucune configuration",
+      subtitle: "Avec ton compte Google · Gratuit pendant la beta",
       termsA: "En te connectant, tu acceptes nos ",
       termsLink: "conditions d'utilisation",
       termsB: " et notre ",
       privacyLink: "politique de confidentialité",
       termsC: ".",
-      dataNote: "Tes données sont stockées de façon sécurisée.",
-    },
-    ebbinghaus: {
-      eyebrow: "La courbe de l'oubli d'Ebbinghaus",
-      titleA: "Ton cerveau est programmé pour oublier.",
-      titleB: "Keepla a été conçu pour l'en empêcher.",
-      body:
-        "En 1885, Hermann Ebbinghaus a découvert que sans révision active, nous perdons 70 % d'une connaissance nouvelle en 24 heures. La courbe est impitoyable — sauf si tu l'interromps activement.",
-      withoutLabel: "Sans révision",
-      withLabel: "Avec Keepla",
-      annotation24h: "−60 % en 24 h",
-      annotation7d: "~90 % mémorisé",
-      day: "Jour",
-      footer:
-        "La répétition espacée déclenche une révision juste avant que ton cerveau n'oublie — et réinitialise la courbe à chaque fois.",
+      dataNote: "Tes textes restent privés : toi seul y as accès.",
     },
     how: {
-      eyebrow: "Simple par conception",
-      title: "Comment ça marche",
+      eyebrow: "Comment ça marche",
+      title: "Trois étapes, puis quelques minutes par jour",
       steps: [
         {
-          title: "Crée tes flashcards",
-          body: "Écris une question et sa réponse. Range par matière dans des dossiers. N'importe quel sujet, n'importe quel niveau — sans limite.",
+          title: "Ajoute ton texte",
+          body: "Colle-le, ou importe une photo ou un PDF. Pour une pièce, choisis ton rôle : Keepla te donne la réplique.",
         },
         {
-          title: "Entraîne-toi avec l'IA",
-          body: "Tape ta réponse avec tes mots. Notre IA comprend le sens et le contexte — pas de copié-collé, pas de questions piège. Juste la vraie compréhension.",
+          title: "Fais un Keep chaque jour",
+          body: "Quelques minutes, n'importe quand. Keepla choisit les passages à revoir et cache un peu plus de mots à chaque fois.",
         },
         {
-          title: "Laisse l'algorithme travailler",
-          body: "Les cartes que tu maîtrises reviennent moins souvent. Celles qui te résistent reviennent dès le lendemain. Zéro planning, zéro volonté — l'algorithme gère.",
+          title: "Arrive prêt le jour J",
+          body: "Le rythme s'adapte à ta date. La veille, un filage complet pour tout enchaîner de mémoire.",
         },
       ],
     },
-    leitner: {
-      eyebrow: "Le moteur derrière Keepla",
-      title: "Le système Leitner à 7 boîtes",
-      sub: "Inventé par Sebastian Leitner en 1972 et toujours utilisé par les apprenants les plus efficaces au monde. Un principe simple, des résultats extraordinaires.",
-      boxes: [
-        "Chaque jour",
-        "2 jours",
-        "4 jours",
-        "8 jours",
-        "16 jours",
-        "32 jours",
-        "Maîtrisée",
+    science: {
+      eyebrow: "Pourquoi ça marche",
+      title: "On oublie vite. Revoir au bon moment change tout.",
+      body: "Sans révision, la plus grande part de ce qu'on vient d'apprendre s'efface en un jour : Ebbinghaus l'a mesuré en 1885, et une réplication de 2015 a retrouvé la même courbe. Revoir juste avant d'oublier, en essayant de se rappeler plutôt qu'en relisant, est ce qui fait tenir un souvenir.",
+      source: "Murre & Dros, « Replication and Analysis of Ebbinghaus' Forgetting Curve », PLOS ONE, 2015.",
+      points: [
+        "Se rappeler plutôt que relire",
+        "Revoir à intervalles croissants",
+        "Un peu chaque jour plutôt que tout la veille",
       ],
-      correctTitle: "Bonne réponse",
-      correctBody:
-        "La carte monte d'une boîte — elle revient moins souvent à mesure que tu la maîtrises.",
-      wrongTitle: "Mauvaise réponse",
-      wrongBody:
-        "La carte retourne en boîte 1 — revue à nouveau demain, jusqu'à être vraiment acquise.",
-      quote:
-        "« Une carte en boîte 7 n'est revue que tous les 64 jours — parce que ton cerveau l'a vraiment intégrée. Ce n'est pas de la motivation, c'est des neurosciences. »",
     },
-    features: {
-      eyebrow: "Tout ce qu'il te faut",
-      title: "Pensé pour celles et ceux qui apprennent sérieusement",
-      items: [
-        {
-          title: "Répétition espacée",
-          body: "Le système Leitner planifie chaque révision au moment exact où il faut — tu ne perds jamais une session à réviser ce que tu sais déjà.",
-        },
-        {
-          title: "Correction par IA",
-          body: "Notre IA comprend ta réponse — paraphrases, synonymes et réponses partielles comptent. Pas besoin d'apprendre mot pour mot.",
-        },
-        {
-          title: "Base de connaissances organisée",
-          body: "Dossiers, recherche et filtres. Chaque carte que tu crées reste là — organisée, trouvable, à un clic.",
-        },
-      ],
+    exams: {
+      eyebrow: "Aussi dans Keepla",
+      title: "Mode Examens : tes fiches de révision",
+      body: "Crée des cartes question-réponse, ou génère-les depuis un cours. Tu réponds avec tes mots, l'IA vérifie le sens. Les cartes que tu maîtrises reviennent moins souvent, les autres dès le lendemain.",
+      points: ["Cartes générées depuis tes cours", "Correction du sens par l'IA", "Méthode Leitner à 7 boîtes"],
     },
     beta: {
-      badge: "Beta privée",
-      title: "Tu arrives au bon moment",
-      body: "Keepla est tout jeune. Pendant la beta privée, l'accès est gratuit en échange de ton feedback : ce qui te plaît, ce qui coince, ce qui manque. Chaque remarque arrive directement à l'équipe et décide de la suite.",
-      points: [
-        "Accès gratuit pendant toute la beta",
-        "Ton feedback arrive directement à l'équipe",
-        "Des nouveautés chaque semaine, guidées par tes retours",
-      ],
+      badge: "Beta",
+      title: "Keepla est tout jeune",
+      body: "Pendant la beta, l'accès est gratuit en échange de ton avis : ce qui te plaît, ce qui coince, ce qui manque. Chaque remarque arrive directement à l'équipe.",
       cta: "Rejoindre la beta",
     },
     bottomCta: {
-      titleA: "Ta mémoire mérite",
-      titleB: "mieux que l'oubli.",
-      sub: "Gratuit pendant la beta. Instantané. Aucune configuration.",
+      titleA: "Ton prochain texte,",
+      titleB: "su par cœur.",
+      sub: "Gratuit pendant la beta.",
     },
     footer: {
       terms: "Conditions",
@@ -790,7 +743,7 @@ export const en: Dictionary = {
   meta: {
     title: "Keepla — Know it by heart",
     description:
-      "The spaced repetition flashcard app: the Leitner Box method, an AI that understands your answers, 5 minutes a day. Private beta.",
+      "Learn a text by heart for a date: play, speech, oral exam, pitch. A few minutes a day, ready on the day. Plus review cards for your exams.",
   },
 
   auth: {
@@ -937,129 +890,82 @@ export const en: Dictionary = {
 
   landing: {
     nav: {
-      start: "Start for free",
+      start: "Get started",
     },
     hero: {
-      badge: "Private beta — join the first testers",
-      title1: "80% of what you learn",
-      title2: "is forgotten",
-      title3: "by tomorrow.",
-      subA: "Keepla uses the ",
-      subStrong: "Leitner Box method",
-      subB:
-        " — the memorization system trusted by medical students, polyglots and top performers worldwide for 50 years.",
-      tagline: "Study smarter. Remember permanently.",
-      cta: "Join the beta — it's free",
-      ctaNote: "No credit card · Free for the whole beta",
-      stats: [
-        { value: "7", label: "Memory boxes" },
-        { value: "AI", label: "Answer grading" },
-        { value: "∞", label: "Subjects" },
-        { value: "🔒", label: "Private by design" },
-      ],
+      badge: "Free beta",
+      title1: "Your text by heart,",
+      title2: "on the big day.",
+      sub: "A play, a speech, an oral exam, a pitch. Paste your text, pick your date: every day Keepla gives you a Keep of a few minutes, until you know it without looking.",
+      cta: "Learn my text",
+      ctaNote: "Free during the beta · No credit card",
+      uses: ["Theatre", "Speech", "Oral exam", "Pitch"],
+    },
+    demo: {
+      title: "One passage, four levels",
+      levels: ["Read", "1 word in 4 hidden", "First letters", "Blank page"],
+      sample: "Shall I compare thee to a summer's day?",
     },
     loginCard: {
       title: "Start in 10 seconds",
-      subtitle: "Instant · Free during the beta · No setup",
-      termsA: "By signing in, you agree to our ",
-      termsLink: "terms of service",
-      termsB: " and ",
+      subtitle: "With your Google account · Free during the beta",
+      termsA: "By signing in, you accept our ",
+      termsLink: "terms of use",
+      termsB: " and our ",
       privacyLink: "privacy policy",
       termsC: ".",
-      dataNote: "Your data is stored securely.",
-    },
-    ebbinghaus: {
-      eyebrow: "The Ebbinghaus Forgetting Curve",
-      titleA: "Your brain is wired to forget.",
-      titleB: "We built Keepla to fight back.",
-      body:
-        "In 1885, Hermann Ebbinghaus discovered that without deliberate review, we lose 70% of new knowledge within 24 hours. The curve is ruthless — unless you actively interrupt it.",
-      withoutLabel: "Without review",
-      withLabel: "With Keepla",
-      annotation24h: "−60% in 24h",
-      annotation7d: "~90% retained",
-      day: "Day",
-      footer:
-        "Spaced repetition forces a review just before your brain would forget — resetting the curve each time.",
+      dataNote: "Your texts stay private: only you can see them.",
     },
     how: {
-      eyebrow: "Simple by design",
-      title: "How it works",
+      eyebrow: "How it works",
+      title: "Three steps, then a few minutes a day",
       steps: [
         {
-          title: "Create your flashcards",
-          body: "Write a question and its answer. Organize by subject into folders. Any topic, any language, any level — there is no limit.",
+          title: "Add your text",
+          body: "Paste it, or import a photo or a PDF. For a play, pick your part: Keepla gives you your cues.",
         },
         {
-          title: "Train with AI",
-          body: "Type your answer in your own words. Our AI understands meaning and context — no copy-paste, no trick questions. Just real understanding.",
+          title: "Do a Keep every day",
+          body: "A few minutes, any time. Keepla picks the passages to review and hides a few more words each time.",
         },
         {
-          title: "Let the system do the work",
-          body: "Cards you know well come back less often. Cards you struggle with return the next day. No planning, no willpower — the algorithm handles it.",
+          title: "Be ready on the day",
+          body: "The pace adapts to your date. The day before, a full run-through to say it all from memory.",
         },
       ],
     },
-    leitner: {
-      eyebrow: "The engine behind Keepla",
-      title: "The 7-Box Leitner System",
-      sub: "Invented by Sebastian Leitner in 1972 and still used by the world's most effective learners. Simple principle, extraordinary results.",
-      boxes: [
-        "Daily",
-        "2 days",
-        "4 days",
-        "8 days",
-        "16 days",
-        "32 days",
-        "Mastered",
+    science: {
+      eyebrow: "Why it works",
+      title: "We forget fast. Reviewing at the right time changes everything.",
+      body: "Without review, most of what we just learned fades within a day: Ebbinghaus measured it in 1885, and a 2015 replication found the same curve. Reviewing just before you forget, by trying to recall rather than rereading, is what makes a memory last.",
+      source: "Murre & Dros, “Replication and Analysis of Ebbinghaus' Forgetting Curve”, PLOS ONE, 2015.",
+      points: [
+        "Recall rather than reread",
+        "Review at growing intervals",
+        "A little every day rather than everything the night before",
       ],
-      correctTitle: "Correct answer",
-      correctBody:
-        "Card moves to the next box — reviewed less often as confidence grows.",
-      wrongTitle: "Wrong answer",
-      wrongBody:
-        "Card resets to Box 1 — reviewed again tomorrow until it truly sticks.",
-      quote:
-        "“A card in Box 7 is reviewed every 64 days — because your brain has truly internalized it. That's not motivation, that's neuroscience.”",
     },
-    features: {
-      eyebrow: "Everything you need",
-      title: "Built for serious learners",
-      items: [
-        {
-          title: "Spaced repetition",
-          body: "The Leitner system schedules every review at the exact right moment — so you never waste a session reviewing what you already know.",
-        },
-        {
-          title: "AI-powered grading",
-          body: "Our AI understands your answer — paraphrasing, synonyms and partial answers all count. No need to memorize word for word.",
-        },
-        {
-          title: "Organized knowledge base",
-          body: "Folders, search, and filters. Every card you ever create lives here — organized, searchable, and always one tap away.",
-        },
-      ],
+    exams: {
+      eyebrow: "Also in Keepla",
+      title: "Exams mode: your review cards",
+      body: "Create question-and-answer cards, or generate them from your notes. You answer in your own words, the AI checks the meaning. Cards you know come back less often, the others the next day.",
+      points: ["Cards generated from your notes", "AI checks the meaning", "7-box Leitner method"],
     },
     beta: {
-      badge: "Private beta",
-      title: "You're joining at the right time",
-      body: "Keepla is brand new. During the private beta, access is free in exchange for your feedback: what you love, what's broken, what's missing. Every comment goes straight to the team and shapes what we build next.",
-      points: [
-        "Free access for the whole beta",
-        "Your feedback goes straight to the team",
-        "New features every week, guided by your input",
-      ],
+      badge: "Beta",
+      title: "Keepla is brand new",
+      body: "During the beta, access is free in exchange for your feedback: what you like, what gets in the way, what's missing. Every note goes straight to the team.",
       cta: "Join the beta",
     },
     bottomCta: {
-      titleA: "Your memory deserves",
-      titleB: "better than forgetting.",
-      sub: "Free during the beta. Instant. No setup needed.",
+      titleA: "Your next text,",
+      titleB: "known by heart.",
+      sub: "Free during the beta.",
     },
     footer: {
       terms: "Terms",
       privacy: "Privacy",
-      made: "Built with love in France · © 2026",
+      made: "Made in France · © 2026",
     },
   },
 
