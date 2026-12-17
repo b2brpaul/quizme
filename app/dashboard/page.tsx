@@ -3,7 +3,7 @@ import { ArrowRight, CheckCircle2, Drama, Flame, GraduationCap, TrendingUp } fro
 import { createClient } from "@/lib/supabase/server"
 import { getI18n } from "@/lib/i18n/server"
 import { Countdown } from "@/components/par-coeur/countdown"
-import { WelcomeTour } from "@/components/onboarding/welcome-tour"
+import { StartSample } from "@/components/onboarding/start-sample"
 import { daysUntil, planDose, planSize, KEEP_SIZE } from "@/lib/par-coeur"
 import { isDueToday } from "@/lib/day"
 import { getTimeZone } from "@/lib/day-server"
@@ -67,8 +67,6 @@ export default async function HomePage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-8">
-      <WelcomeTour />
-
       <div>
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
           {firstName ? h.hello.replace("{name}", firstName) : h.helloAnon}
@@ -78,14 +76,14 @@ export default async function HomePage() {
 
       {isNew ? (
         <section className="space-y-3">
-          <h2 className="text-lg font-semibold">{h.welcomeTitle}</h2>
+          <StartSample />
+          <p className="pt-2 text-sm text-muted-foreground">{h.orYourOwn}</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <ChoiceTile
               href="/dashboard/par-coeur?new=1"
               icon={<Drama className="h-6 w-6" />}
               title={h.welcomeText}
               body={h.welcomeTextSub}
-              primary
             />
             <ChoiceTile
               href="/dashboard/knowledge"

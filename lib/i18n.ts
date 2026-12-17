@@ -66,6 +66,11 @@ export const fr = {
   },
 
   home: {
+    sampleCta: "Essayer en 1 minute",
+    sampleSub: "4 vers de Victor Hugo : vois comment Keepla t'aide à retenir, avant de coller ton propre texte.",
+    sampleTitle: "Essai : Demain, dès l'aube",
+    sampleText: "Demain, dès l'aube, à l'heure où blanchit la campagne,\nJe partirai. Vois-tu, je sais que tu m'attends.\n\nJ'irai par la forêt, j'irai par la montagne.\nJe ne puis demeurer loin de toi plus longtemps.",
+    orYourOwn: "Ou commence directement avec le tien :",
     hello: "Bonjour {name}",
     helloAnon: "Bonjour",
     todaySub: "Voici ton Keep du jour. Quelques minutes suffisent.",
@@ -748,6 +753,10 @@ export const fr = {
   },
 
   notifications: {
+    promptTitle: "Un rappel chaque jour pour ton Keep ?",
+    promptBody: "Une seule notification, seulement s'il te reste quelque chose à revoir. C'est ce qui fait tenir la mémoire.",
+    promptYes: "Oui, rappelle-moi",
+    promptNo: "Non merci",
     enable: "Activer les rappels",
     disable: "Désactiver les rappels",
     enabled: "ON",
@@ -813,6 +822,11 @@ export const en: Dictionary = {
   },
 
   home: {
+    sampleCta: "Try it in 1 minute",
+    sampleSub: "4 lines of Shakespeare: see how Keepla helps you remember, before pasting your own text.",
+    sampleTitle: "Try-out: Sonnet 18",
+    sampleText: "Shall I compare thee to a summer's day?\nThou art more lovely and more temperate:\n\nRough winds do shake the darling buds of May,\nAnd summer's lease hath all too short a date.",
+    orYourOwn: "Or start right away with your own:",
     hello: "Hi {name}",
     helloAnon: "Hi",
     todaySub: "Here is today's Keep. A few minutes is enough.",
@@ -1495,6 +1509,10 @@ export const en: Dictionary = {
   },
 
   notifications: {
+    promptTitle: "A daily reminder for your Keep?",
+    promptBody: "One notification, only when there's something left to review. That's what makes memory stick.",
+    promptYes: "Yes, remind me",
+    promptNo: "No thanks",
     enable: "Enable reminders",
     disable: "Disable reminders",
     enabled: "ON",

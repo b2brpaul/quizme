@@ -21,7 +21,8 @@ function urlB64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
   return output
 }
 
-export function NotificationToggle() {
+/** Push subscription state and actions, shared by the menu toggle and the end-of-Keep prompt. */
+export function usePush() {
   const { dict } = useI18n()
   const N = dict.notifications
 
@@ -122,13 +123,26 @@ export function NotificationToggle() {
     }
   }
 
+  /** Enable, or explain why it can't be done on this device. */
+  function request() {
+    if (!supported) {
+      toast.info(iosNeedsInstall ? N.installFirst : N.unsupported, { duration: 6000 })
+      return
+    }
+    enable()
+  }
+
+  return { supported, subscribed, busy, checked, iosNeedsInstall, enable: request, disable }
+}
+
+export function NotificationToggle() {
+  const { dict } = useI18n()
+  const N = dict.notifications
+  const { subscribed, busy, checked, enable, disable } = usePush()
+
   function handleClick() {
     if (subscribed) {
       disable()
-      return
-    }
-    if (!supported) {
-      toast.info(iosNeedsInstall ? N.installFirst : N.unsupported, { duration: 6000 })
       return
     }
     enable()

@@ -12,6 +12,7 @@ import { useI18n } from "@/components/i18n/locale-provider"
 import { Countdown, MasteryBar } from "@/components/par-coeur/countdown"
 import { speak, stopSpeaking, useRecognition } from "@/components/par-coeur/speech"
 import { VoicePicker } from "@/components/par-coeur/voice-picker"
+import { ReminderPrompt } from "@/components/pwa/reminder-prompt"
 import {
   compareRecitation,
   maskPassage,
@@ -179,6 +180,7 @@ export function DoseSession({ textId, title, daysLeft, queue, allPassages, remai
           </div>
           <MasteryBar value={mastery} className="mt-3" />
         </div>
+        <ReminderPrompt />
         <div className="flex flex-wrap justify-center gap-3">
           <Button variant="outline" className="gap-2" onClick={share}>
             <Share2 className="h-4 w-4" />
