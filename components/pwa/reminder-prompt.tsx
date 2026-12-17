@@ -5,6 +5,7 @@ import { Bell } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useI18n } from "@/components/i18n/locale-provider"
 import { usePush } from "@/components/pwa/notification-toggle"
+import { ReminderHour } from "@/components/pwa/reminder-hour"
 
 const DISMISS_KEY = "qm_reminder_prompt_dismissed"
 const noop = () => () => {}
@@ -37,6 +38,7 @@ export function ReminderPrompt() {
           <p className="font-semibold text-indigo-950">{N.promptTitle}</p>
           <p className="text-sm text-indigo-900/80">{N.promptBody}</p>
         </div>
+        <ReminderHour className="max-w-xs text-indigo-950" />
         <div className="flex flex-wrap gap-2">
           <Button size="sm" disabled={busy} onClick={enable}>
             {N.promptYes}

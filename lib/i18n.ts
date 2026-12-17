@@ -760,6 +760,9 @@ export const fr = {
     pushTitle: "Keepla",
     pushBody: "Ton Keep du jour t'attend : {n} choses à revoir. Quelques minutes suffisent.",
     pushBodyOne: "Ton Keep du jour t'attend : 1 chose à revoir. Quelques minutes suffisent.",
+    hourLabel: "Heure du rappel",
+    hourOption: "{h} h",
+    hourSaved: "Rappel à {h} h, chaque jour où il te reste quelque chose à revoir.",
   },
 }
 
@@ -1507,6 +1510,9 @@ export const en: Dictionary = {
     pushTitle: "Keepla",
     pushBody: "Your Keep is waiting: {n} things to review. A few minutes is enough.",
     pushBodyOne: "Your Keep is waiting: 1 thing to review. A few minutes is enough.",
+    hourLabel: "Reminder time",
+    hourOption: "{h}:00",
+    hourSaved: "Reminder at {h}:00, every day there's something left to review.",
   },
 }
 
