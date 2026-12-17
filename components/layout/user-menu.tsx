@@ -16,6 +16,7 @@ import { Globe, LogOut, MessageSquare, Shield } from "lucide-react"
 import { useI18n } from "@/components/i18n/locale-provider"
 import { LocaleSwitcher } from "@/components/i18n/locale-switcher"
 import { NotificationToggle } from "@/components/pwa/notification-toggle"
+import { ReminderHour } from "@/components/pwa/reminder-hour"
 import { Profile } from "@/types"
 
 interface UserMenuProps {
@@ -78,6 +79,7 @@ export function UserMenu({ profile, isAdmin = false }: UserMenuProps) {
           </Link>
         </DropdownMenuItem>
         <NotificationToggle />
+        <ReminderHour className="px-2 py-1.5" />
         <div className="flex items-center justify-between gap-2 px-2 py-1.5 text-sm">
           <span className="flex items-center">
             <Globe className="mr-2 h-4 w-4 text-muted-foreground" />

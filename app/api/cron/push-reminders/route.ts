@@ -4,9 +4,12 @@ import { createClient } from "@supabase/supabase-js"
 import { getDictionary } from "@/lib/i18n"
 
 /**
- * Daily push reminders (called by Vercel Cron at 17:00 UTC = 18:00 Paris).
- * - Auth: Vercel sends `Authorization: Bearer $CRON_SECRET` when CRON_SECRET
- *   is set in the project env vars.
+ * Push reminders, at the hour each user chose (migration 012).
+ * - Called every hour by Supabase pg_cron (migration 013) with
+ *   `Bearer $REMINDER_CRON_SECRET`, or by Vercel Cron with `Bearer $CRON_SECRET`.
+ * - A user is reminded when their local hour is their reminder hour, at
+ *   most once per local day (last_reminded_on). Before migration 012 the
+ *   RPC has no hour: everyone due is reminded, as before.
  * - Data: service-role Supabase client (server-side only) → cron_push_targets()
  *   RPC (executable only by service_role), returns subscriptions + due counts.
  * - Anti-nagging: skips users with 0 due cards or who already reviewed today.
@@ -20,6 +23,11 @@ interface PushTarget {
   locale: "fr" | "en"
   due: number
   reviewed_today: boolean
+  /** Migration 012: chosen hour, current local hour, already reminded today. */
+  remind_hour?: number
+  local_hour?: number
+  reminded_today?: boolean
+  local_date?: string
 }
 
 function buildPayload(locale: "fr" | "en", due: number) {
@@ -34,9 +42,10 @@ function buildPayload(locale: "fr" | "en", due: number) {
 }
 
 export async function GET(request: NextRequest) {
-  if (process.env.CRON_SECRET) {
+  const secrets = [process.env.CRON_SECRET, process.env.REMINDER_CRON_SECRET].filter(Boolean)
+  if (secrets.length > 0) {
     const auth = request.headers.get("authorization")
-    if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
+    if (!secrets.some((s) => auth === `Bearer ${s}`)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
   }
@@ -76,7 +85,8 @@ export async function GET(request: NextRequest) {
   let cleaned = 0
 
   for (const target of targets) {
-    if (target.due === 0 || target.reviewed_today) {
+    const notNow = target.local_hour !== undefined && target.remind_hour !== undefined && target.local_hour !== target.remind_hour
+    if (target.due === 0 || target.reviewed_today || target.reminded_today || notNow) {
       skipped++
       continue
     }
@@ -89,6 +99,12 @@ export async function GET(request: NextRequest) {
         JSON.stringify(buildPayload(target.locale, target.due))
       )
       sent++
+      if (target.local_date) {
+        await service
+          .from("push_subscriptions")
+          .update({ last_reminded_on: target.local_date })
+          .eq("endpoint", target.endpoint)
+      }
     } catch (err) {
       const status = (err as { statusCode?: number }).statusCode
       if (status === 404 || status === 410) {
@@ -102,3 +118,4 @@ export async function GET(request: NextRequest) {
 
   return NextResponse.json({ ok: true, targets: targets.length, sent, skipped, cleaned })
 }
+
