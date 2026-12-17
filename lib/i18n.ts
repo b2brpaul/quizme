@@ -348,6 +348,14 @@ export const fr = {
   },
 
   parCoeur: {
+    steps: ["Ton texte", "Vérifier", "Titre et jour J"],
+    modeText: "Un texte",
+    modeTheatre: "Une pièce de théâtre",
+    stepBack: "Retour",
+    previewMore: "… et {n} autres passages.",
+    titleForRole: "Mon rôle : {role}",
+    formDateStrong: "Ton jour J",
+    formDateHint: "Keepla répartit le travail pour que tu saches tout la veille. Sans date : quelques passages par jour.",
     settings: "Réglages",
     settingsTitle: "Réglages du texte",
     settingsSave: "Enregistrer",
@@ -1087,6 +1095,14 @@ export const en: Dictionary = {
   },
 
   parCoeur: {
+    steps: ["Your text", "Check", "Title and day J"],
+    modeText: "A text",
+    modeTheatre: "A play",
+    stepBack: "Back",
+    previewMore: "… and {n} more passages.",
+    titleForRole: "My role: {role}",
+    formDateStrong: "Your day J",
+    formDateHint: "Keepla spreads the work so you know it all the day before. No date: a few passages a day.",
     settings: "Settings",
     settingsTitle: "Text settings",
     settingsSave: "Save",

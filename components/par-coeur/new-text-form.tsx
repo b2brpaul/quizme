@@ -21,7 +21,10 @@ import {
 } from "@/lib/par-coeur"
 import type { TextKind } from "@/types"
 
-const KINDS: TextKind[] = ["theatre", "speech", "oral", "pitch", "other"]
+/** Only theatre changes how a text is learnt; the others are a label, chosen last. */
+const SUBKINDS: TextKind[] = ["speech", "oral", "pitch", "other"]
+type Step = "source" | "review" | "details"
+const STEPS: Step[] = ["source", "review", "details"]
 const MAX_PASSAGES = 800
 const MAX_IMAGES = 8
 const SCAN_PAGE_LIMIT = 150
@@ -79,7 +82,7 @@ export function NewTextForm() {
   /** Lines corrected by hand or by the AI; null = parsed from the text. */
   const [editedLines, setEditedLines] = useState<ScriptLine[] | null>(null)
   const [character, setCharacter] = useState<string | null>(null)
-  const [step, setStep] = useState<"text" | "lines">("text")
+  const [step, setStep] = useState<Step>("source")
   const [loading, setLoading] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
   const [info, setInfo] = useState<string | null>(null)
@@ -139,10 +142,10 @@ export function NewTextForm() {
       setEditedLines(r.lines)
       const top = listCharacters(r.lines)[0]
       if (top && !character) setCharacter(top)
-      setStep("lines")
+      setStep("review")
     } else {
       setText(content.trim() ? `${content.trim()}\n\n${r.text}` : r.text)
-      if (isTheatre) setStep("lines")
+      setStep("review")
     }
   }
 
@@ -179,7 +182,7 @@ export function NewTextForm() {
         if (isTheatre) {
           const top = listCharacters(parseScript(pdf.text))[0]
           if (top && !character) setCharacter(top)
-          setStep("lines")
+          setStep("review")
         }
         return
       }
@@ -240,6 +243,19 @@ export function NewTextForm() {
     }
   }
 
+  /** A title proposed from the text itself: its first line, shortened. */
+  function proposeTitle() {
+    if (title.trim()) return
+    const first = (isTheatre ? (role ? `${role}` : "") : content.trim().split("\n")[0] ?? "").trim()
+    const base = isTheatre && role ? t.titleForRole.replace("{role}", role.charAt(0) + role.slice(1).toLowerCase()) : first
+    setTitle(base.length > 60 ? `${base.slice(0, 57).replace(/\s+\S*$/, "")}…` : base)
+  }
+
+  function goTo(next: Step) {
+    if (next === "details") proposeTitle()
+    setStep(next)
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!title.trim() || passageCount === 0 || tooLong) return
@@ -296,61 +312,30 @@ export function NewTextForm() {
     </div>
   )
 
+  const stepIndex = STEPS.indexOf(step)
+  const canReview = content.trim().length > 0 && !busy
+  const canDetails = canReview && passageCount > 0 && !tooLong && (!isTheatre || !!role)
+  const preview = !isTheatre && step === "review" ? splitPassages(content).slice(0, 3) : []
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 rounded-2xl border border-border bg-white p-5 sm:p-6 shadow-sm">
-      <div className="space-y-1.5">
-        <Label>{t.formKind}</Label>
-        <div className="flex flex-wrap gap-2">
-          {KINDS.map((k) => (
+    <form onSubmit={handleSubmit} className="space-y-5 rounded-2xl border border-border bg-white p-5 sm:p-6 shadow-sm">
+      {/* Steps: source → check → title and day J */}
+      <ol className="flex items-center gap-2 text-xs font-semibold">
+        {STEPS.map((s, i) => (
+          <li key={s} className="flex flex-1 items-center gap-2">
             <button
-              key={k}
               type="button"
-              onClick={() => {
-                setKind(k)
-                setStep("text")
-              }}
-              className={`rounded-full border px-3 py-1.5 text-sm font-medium transition-colors ${
-                kind === k ? "border-indigo-600 bg-indigo-600 text-white" : "border-border text-slate-600 hover:bg-accent"
-              }`}
+              disabled={i > stepIndex && !(i === 1 ? canReview : canDetails)}
+              onClick={() => goTo(s)}
+              className={`flex items-center gap-1.5 whitespace-nowrap ${i === stepIndex ? "text-indigo-700" : i < stepIndex ? "text-slate-600" : "text-slate-400"}`}
             >
-              {t.kinds[k]}
+              <span className={`flex h-6 w-6 items-center justify-center rounded-full ${i <= stepIndex ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-500"}`}>{i + 1}</span>
+              <span className="hidden sm:inline">{t.steps[i]}</span>
             </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
-        <div className="space-y-1.5">
-          <Label htmlFor="pc-title">{t.formTitle}</Label>
-          <Input
-            id="pc-title"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder={t.formTitlePlaceholder}
-            maxLength={200}
-            required
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="pc-date">{t.formDate}</Label>
-          <Input id="pc-date" type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} />
-        </div>
-      </div>
-
-      {isTheatre && content.trim() && (
-        <div className="flex gap-1 rounded-lg bg-slate-100 p-1 text-sm font-semibold">
-          {(["text", "lines"] as const).map((s) => (
-            <button
-              key={s}
-              type="button"
-              onClick={() => setStep(s)}
-              className={`flex-1 rounded-md px-3 py-1.5 transition ${step === s ? "bg-white text-indigo-700 shadow-sm" : "text-slate-500"}`}
-            >
-              {s === "text" ? t.stepText : t.stepLines}
-            </button>
-          ))}
-        </div>
-      )}
+            {i < STEPS.length - 1 && <span className="h-px flex-1 bg-slate-200" />}
+          </li>
+        ))}
+      </ol>
 
       {busy && (
         <div className="flex items-center gap-2 rounded-lg bg-indigo-50 px-3 py-2 text-sm font-medium text-indigo-700">
@@ -360,63 +345,132 @@ export function NewTextForm() {
       )}
       {info && !busy && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{info}</p>}
 
-      {(!isTheatre || step === "text" || !content.trim()) && (
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-end justify-between gap-2">
-            <Label htmlFor="pc-text">{t.formText}</Label>
-            {sourceButtons}
+      {step === "source" && (
+        <div className="space-y-4">
+          <div className="flex gap-1 rounded-lg bg-slate-100 p-1 text-sm font-semibold">
+            {([false, true] as const).map((theatre) => (
+              <button
+                key={String(theatre)}
+                type="button"
+                onClick={() => {
+                  setKind(theatre ? "theatre" : SUBKINDS.includes(kind) ? kind : "speech")
+                  setEditedLines(null)
+                }}
+                className={`flex-1 rounded-md px-3 py-1.5 transition ${isTheatre === theatre ? "bg-white text-indigo-700 shadow-sm" : "text-slate-500"}`}
+              >
+                {theatre ? t.modeTheatre : t.modeText}
+              </button>
+            ))}
           </div>
-          <p className="text-xs text-muted-foreground">{t.sourceHint}</p>
-          <Textarea
-            id="pc-text"
-            value={content}
-            onChange={(e) => setText(e.target.value)}
-            placeholder={isTheatre ? t.theatrePlaceholder : t.formTextPlaceholder}
-            className="min-h-[220px] text-base leading-relaxed"
-            disabled={!!busy}
-            required
-          />
-          {!isTheatre && passageCount > 0 && (
-            <p className={`text-sm ${tooLong ? "text-rose-600" : "text-muted-foreground"}`}>
-              {tooLong
-                ? t.formTooLong.replace("{n}", String(MAX_PASSAGES))
-                : t.formPassages.replace("{n}", String(passageCount))}
-            </p>
-          )}
-          {isTheatre && content.trim() && (
-            <div className="flex justify-end">
-              <Button type="button" variant="secondary" onClick={() => setStep("lines")}>
-                {t.stepLines} →
-              </Button>
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <Label htmlFor="pc-text">{t.formText}</Label>
+              {sourceButtons}
             </div>
-          )}
+            <p className="text-xs text-muted-foreground">{t.sourceHint}</p>
+            <Textarea
+              id="pc-text"
+              value={content}
+              onChange={(e) => setText(e.target.value)}
+              placeholder={isTheatre ? t.theatrePlaceholder : t.formTextPlaceholder}
+              className="min-h-[220px] text-base leading-relaxed"
+              disabled={!!busy}
+            />
+          </div>
+          <div className="flex justify-end">
+            <Button type="button" size="lg" disabled={!canReview} onClick={() => goTo("review")}>
+              {t.next} →
+            </Button>
+          </div>
         </div>
       )}
 
-      {isTheatre && content.trim() && step === "lines" && (
-        <ScriptReview
-          lines={script}
-          onChange={setEditedLines}
-          role={role}
-          onRole={setCharacter}
-          onAi={aiStructure}
-          aiBusy={!!busy}
-        />
+      {step === "review" && (
+        <div className="space-y-4">
+          {isTheatre ? (
+            <ScriptReview
+              lines={script}
+              onChange={setEditedLines}
+              role={role}
+              onRole={setCharacter}
+              onAi={aiStructure}
+              aiBusy={!!busy}
+            />
+          ) : (
+            <div className="space-y-3">
+              <p className={`text-sm font-medium ${tooLong ? "text-rose-600" : "text-slate-700"}`}>
+                {tooLong ? t.formTooLong.replace("{n}", String(MAX_PASSAGES)) : t.formPassages.replace("{n}", String(passageCount))}
+              </p>
+              <ol className="space-y-2">
+                {preview.map((p, i) => (
+                  <li key={i} className="rounded-xl border border-border bg-slate-50 p-3 text-sm leading-relaxed whitespace-pre-line text-slate-700">
+                    <span className="mr-2 text-xs font-semibold text-indigo-600">{i + 1}</span>
+                    {p}
+                  </li>
+                ))}
+              </ol>
+              {passageCount > preview.length && <p className="text-xs text-muted-foreground">{t.previewMore.replace("{n}", String(passageCount - preview.length))}</p>}
+            </div>
+          )}
+          {isTheatre && role && tooLong && <p className="text-sm text-rose-600">{t.formTooLong.replace("{n}", String(MAX_PASSAGES))}</p>}
+          <div className="flex justify-between gap-3">
+            <Button type="button" variant="ghost" onClick={() => goTo("source")}>
+              ← {t.stepBack}
+            </Button>
+            <Button type="button" size="lg" disabled={!canDetails} onClick={() => goTo("details")}>
+              {isTheatre && !role ? t.pickRoleFirst : `${t.next} →`}
+            </Button>
+          </div>
+        </div>
       )}
 
-      {isTheatre && role && tooLong && (
-        <p className="text-sm text-rose-600">{t.formTooLong.replace("{n}", String(MAX_PASSAGES))}</p>
+      {step === "details" && (
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="pc-title">{t.formTitle}</Label>
+            <Input
+              id="pc-title"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder={t.formTitlePlaceholder}
+              maxLength={200}
+              required
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="pc-date">{t.formDateStrong}</Label>
+            <Input id="pc-date" type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} className="sm:max-w-xs" />
+            <p className="text-xs text-muted-foreground">{t.formDateHint}</p>
+          </div>
+          {!isTheatre && (
+            <div className="space-y-1.5">
+              <Label>{t.formKind}</Label>
+              <div className="flex flex-wrap gap-2">
+                {SUBKINDS.map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => setKind(k)}
+                    className={`rounded-full border px-3 py-1.5 text-sm font-medium transition-colors ${
+                      kind === k ? "border-indigo-600 bg-indigo-600 text-white" : "border-border text-slate-600 hover:bg-accent"
+                    }`}
+                  >
+                    {t.kinds[k]}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <div className="flex justify-between gap-3">
+            <Button type="button" variant="ghost" onClick={() => goTo("review")}>
+              ← {t.stepBack}
+            </Button>
+            <Button type="submit" size="lg" disabled={loading || !!busy || !title.trim() || !canDetails}>
+              {loading ? t.formCreating : t.formSubmit}
+            </Button>
+          </div>
+        </div>
       )}
-
-      <div className="flex justify-end">
-        <Button
-          type="submit"
-          size="lg"
-          disabled={loading || !!busy || !title.trim() || passageCount === 0 || tooLong || (isTheatre && !role)}
-        >
-          {loading ? t.formCreating : t.formSubmit}
-        </Button>
-      </div>
     </form>
   )
 }
