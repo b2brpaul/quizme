@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
 import { generateJson, isAiConfigured } from "@/lib/ai"
-import { guardAiBudget, recordSpend } from "@/lib/ai-budget"
+import { guardAiBudget } from "@/lib/ai-budget"
 
 // AI card generation from pasted text. Limited by the monthly AI budget of
 // the user's plan (lib/ai-budget.ts).
@@ -52,9 +52,6 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  const { blocked, budget } = await guardAiBudget(supabase, user.id, "generate")
-  if (blocked) return blocked
-
   // Instructions in the system role; user content delimited as data, never
   // instructions (prompt-injection defense-in-depth). Output is capped by
   // max_tokens, the input by zod, and the whole route by the monthly budget.
@@ -72,6 +69,10 @@ Reply with the list of cards, each with a question and an answer.`
 
   const userPrompt = `Create ${parsed.data.count} flashcards from the following study text:
 <source_text>${parsed.data.source_text}</source_text>`
+
+  // Budget gate last, right before the AI call: any earlier refusal frees nothing.
+  const gate = await guardAiBudget(supabase, user.id, "generate")
+  if (gate.blocked) return gate.blocked
 
   try {
     const generated = await generateJson({
@@ -99,7 +100,7 @@ Reply with the list of cards, each with a question and an answer.`
       },
       maxTokens: 8000,
       effort: "low",
-      onCost: recordSpend(supabase, "generate"),
+      onCost: gate.onCost,
     })
 
     // Trim, dedupe and cap
@@ -121,7 +122,7 @@ Reply with the list of cards, each with a question and an answer.`
     return NextResponse.json({
       cards,
       // Estimate before this call; the account page shows the exact gauge.
-      generations_remaining_month: budget.available ? Math.max(0, budget.byKind.generate.remaining - 1) : null,
+      generations_remaining_month: gate.budget.available ? Math.max(0, gate.budget.byKind.generate.remaining - 1) : null,
     })
   } catch (error) {
     console.error("AI generation error:", error)
@@ -130,5 +131,7 @@ Reply with the list of cards, each with a question and an answer.`
       { error: "ai_unavailable", message },
       { status: 503 }
     )
+  } finally {
+    await gate.done()
   }
 }

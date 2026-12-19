@@ -3,7 +3,7 @@ import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
 import { evaluateAnswer } from "@/lib/ai-evaluate"
 import { isAiConfigured } from "@/lib/ai"
-import { guardAiBudget, recordSpend } from "@/lib/ai-budget"
+import { guardAiBudget } from "@/lib/ai-budget"
 
 // Two layers of protection:
 //  - DAILY_AI_LIMIT: anti-abuse cap per user per day (server-side, DB-backed)
@@ -54,9 +54,6 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  const { blocked } = await guardAiBudget(supabase, user.id, "eval")
-  if (blocked) return blocked
-
   // Atomic daily anti-abuse counter (DB-backed)
   const { data: quota, error: quotaError } = await supabase.rpc("bump_ai_quota", {
     p_kind: "eval",
@@ -81,11 +78,15 @@ export async function POST(request: NextRequest) {
     )
   }
 
+  // Budget gate last, right before the AI call: any earlier refusal frees nothing.
+  const gate = await guardAiBudget(supabase, user.id, "eval")
+  if (gate.blocked) return gate.blocked
+
   try {
     const result = await evaluateAnswer(
       parsed.data.expected_answer,
       parsed.data.user_answer,
-      recordSpend(supabase, "eval")
+      gate.onCost
     )
     return NextResponse.json({
       ...result,
@@ -101,5 +102,7 @@ export async function POST(request: NextRequest) {
       },
       { status: 503 }
     )
+  } finally {
+    await gate.done()
   }
 }

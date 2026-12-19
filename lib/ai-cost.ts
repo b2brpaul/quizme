@@ -12,12 +12,39 @@ export const TYPICAL_COST_MICRO: Record<AiKind, number> = {
 }
 
 /**
- * Cost of one call in micro-USD. Claude Haiku 5.5: $0.10 input / $0.50 output
- * per million tokens for prompts up to 100K tokens, $0.50 / $2.50 beyond.
+ * Booked before a call, swapped for the real cost after it (reserve/settle,
+ * migration 014). Close to the worst case of each route (max_tokens).
  */
-export function costMicroUsd(inputTokens: number, outputTokens: number): number {
-  const long = inputTokens > 100_000
-  return Math.ceil(inputTokens * (long ? 0.5 : 0.1) + outputTokens * (long ? 2.5 : 0.5))
+export const RESERVE_MICRO: Record<AiKind, number> = {
+  eval: 600,
+  coach: 400,
+  generate: 6000,
+  import: 12000,
+}
+
+/** $ per million tokens [input, output], prompts up to 100K tokens. */
+const PRICES: Record<string, [number, number]> = {
+  "claude-haiku-5-5": [0.1, 0.5],
+  "claude-sonnet-5-5": [2, 10],
+  "claude-opus-5-5": [4, 20],
+}
+/** Unknown model: charge at the most expensive current rate rather than under-count. */
+const UNKNOWN_PRICE: [number, number] = [10, 50]
+
+function priceOf(model: string): [number, number] {
+  const known = Object.keys(PRICES).find((k) => model === k || model.startsWith(`${k}-`))
+  return known ? PRICES[known] : UNKNOWN_PRICE
+}
+
+/**
+ * Cost of one call in micro-USD, at the rates of the model that answered.
+ * Claude Haiku 5.5: $0.10 / $0.50 per million tokens up to 100K input tokens,
+ * $0.50 / $2.50 beyond.
+ */
+export function costMicroUsd(inputTokens: number, outputTokens: number, model = "claude-haiku-5-5"): number {
+  let [inRate, outRate] = priceOf(model)
+  if (inputTokens > 100_000 && inRate === 0.1) [inRate, outRate] = [0.5, 2.5]
+  return Math.ceil(inputTokens * inRate + outputTokens * outRate)
 }
 
 /** Estimated number of actions of this kind still possible this month. */

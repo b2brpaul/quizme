@@ -187,6 +187,7 @@ export function startMockSupabase(port) {
       const fn = p.slice("/rest/v1/rpc/".length)
       if (fn === "admin_get_overview") return send(200, {})
       if (fn === "bump_ai_quota") return send(200, true)
+      if (fn === "reserve_ai_spend") return send(200, true)
       return send(200, null)
     }
     if (p.startsWith("/rest/v1/")) {

@@ -1,5 +1,5 @@
 // Per-user monthly AI budget, in real cost (micro-USD from the API's token
-// counts, recorded by record_ai_spend — migration 014).
+// counts) with an atomic reserve/settle gate — migration 014.
 //
 // Sizing rule (Paul, 19/12): keep a 60 % margin. A paid plan may spend at most
 // 40 % of its net revenue on AI: Pass Texte 9,99 € TTC → ~7,90 € net → 3,16 €.
@@ -9,7 +9,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { NextResponse } from "next/server"
-import { AI_KINDS, remainingActions, type AiKind } from "@/lib/ai-cost"
+import { AI_KINDS, RESERVE_MICRO, remainingActions, type AiKind } from "@/lib/ai-cost"
 
 export { AI_KINDS, type AiKind }
 
@@ -74,33 +74,55 @@ export async function getAiBudget(supabase: SupabaseClient, userId: string): Pro
   return { available: !error, plan, budgetEur, budgetMicro, spentMicro, byKind, resetsOn: nextMonthStart() }
 }
 
+export interface AiGate {
+  blocked: NextResponse | null
+  budget: AiBudget
+  /** Pass to generateJson: swaps the reservation for the real cost. */
+  onCost: (costMicro: number) => Promise<void>
+  /** Call when the route is done (finally): frees the reservation if no cost was recorded. */
+  done: () => Promise<void>
+}
+
 /**
- * Refuses the call (429 quota_exceeded) when the monthly budget is spent.
- * Fails open if the spend table is unreachable, so a missing migration never
- * blocks the app; the error is logged.
+ * Atomically reserves an estimate for this call against the plan's monthly
+ * budget (parallel requests cannot all slip under the cap). Refuses with 429
+ * quota_exceeded when the budget is spent, and fails closed (503) when the
+ * budget cannot be checked.
  */
-export async function guardAiBudget(
-  supabase: SupabaseClient,
-  userId: string,
-  kind: AiKind,
-): Promise<{ blocked: NextResponse | null; budget: AiBudget }> {
+export async function guardAiBudget(supabase: SupabaseClient, userId: string, kind: AiKind): Promise<AiGate> {
   const budget = await getAiBudget(supabase, userId)
-  if (budget.available && budget.spentMicro >= budget.budgetMicro) {
-    return {
-      blocked: NextResponse.json(
+  const estimate = RESERVE_MICRO[kind]
+  let settled = true
+  const settle = async (cost: number) => {
+    if (settled) return
+    settled = true
+    const { error } = await supabase.rpc("settle_ai_spend", { p_kind: kind, p_estimate: estimate, p_cost_micro: cost })
+    if (error) console.error("settle_ai_spend failed:", error.message)
+  }
+  const gate = (blocked: NextResponse | null): AiGate => ({
+    blocked,
+    budget,
+    onCost: settle,
+    done: () => settle(0),
+  })
+
+  const { data: ok, error } = await supabase.rpc("reserve_ai_spend", {
+    p_kind: kind,
+    p_estimate: estimate,
+    p_budget: budget.budgetMicro,
+  })
+  if (error || typeof ok !== "boolean") {
+    console.error("reserve_ai_spend failed:", error?.message ?? ok)
+    return gate(NextResponse.json({ error: "quota_check_failed", message: "Could not check the AI budget." }, { status: 503 }))
+  }
+  if (!ok) {
+    return gate(
+      NextResponse.json(
         { error: "quota_exceeded", kind, resets_on: budget.resetsOn, message: "Monthly AI budget reached." },
         { status: 429 },
       ),
-      budget,
-    }
+    )
   }
-  return { blocked: null, budget }
-}
-
-/** onCost callback for generateJson: charges the call to the user's month. */
-export function recordSpend(supabase: SupabaseClient, kind: AiKind) {
-  return async (costMicro: number) => {
-    const { error } = await supabase.rpc("record_ai_spend", { p_kind: kind, p_cost_micro: costMicro })
-    if (error) console.error("record_ai_spend failed:", error.message)
-  }
+  settled = false
+  return gate(null)
 }

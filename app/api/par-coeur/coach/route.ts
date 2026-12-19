@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
 import { generateJson, isAiConfigured } from "@/lib/ai"
-import { guardAiBudget, recordSpend } from "@/lib/ai-budget"
+import { guardAiBudget } from "@/lib/ai-budget"
 
 // Mode Par cœur: one short coaching note at the end of a Keep, from what
 // went wrong in it (passages missed, words forgotten). Only called when
@@ -48,9 +48,6 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: "invalid_body" }, { status: 400 })
   const body = parsed.data
 
-  const { blocked } = await guardAiBudget(supabase, user.id, "coach")
-  if (blocked) return blocked
-
   const lang = body.locale === "fr" ? "French, informal 'tu'" : "English"
   const system = [
     "You are a calm, precise memorisation coach in an app that helps people learn a text by heart (play, speech, oral exam, pitch).",
@@ -65,6 +62,10 @@ export async function POST(request: NextRequest) {
     passages: body.passages,
   })
 
+  // Budget gate last, right before the AI call: any earlier refusal frees nothing.
+  const gate = await guardAiBudget(supabase, user.id, "coach")
+  if (gate.blocked) return gate.blocked
+
   try {
     const result = await generateJson({
       system,
@@ -73,11 +74,13 @@ export async function POST(request: NextRequest) {
       jsonSchema,
       maxTokens: 300,
       thinking: false,
-      onCost: recordSpend(supabase, "coach"),
+      onCost: gate.onCost,
     })
     return NextResponse.json(result)
   } catch (e) {
     console.error("coach failed", e)
     return NextResponse.json({ error: "ai_failed" }, { status: 502 })
+  } finally {
+    await gate.done()
   }
 }

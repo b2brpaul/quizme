@@ -12,6 +12,16 @@ t("short prompt (<= 100K): $0.10 in / $0.50 out per million", () => {
 t("over 100K input tokens: long-context rates", () => {
   assert.equal(costMicroUsd(200_000, 10_000), 100_000 + 25_000);
 });
+t("price follows the model that answered", () => {
+  assert.equal(costMicroUsd(10_000, 1_000, "claude-sonnet-5-5"), 30_000);
+  assert.equal(costMicroUsd(10_000, 1_000, "claude-haiku-5-5"), 1_500);
+});
+t("unknown model is charged at the highest rate, never under-counted", () => {
+  assert.equal(costMicroUsd(10_000, 1_000, "claude-new-model"), 150_000);
+});
+t("long-context surcharge only for Haiku rates", () => {
+  assert.equal(costMicroUsd(200_000, 0, "claude-sonnet-5-5"), 400_000);
+});
 t("remaining uses the typical cost until 3 calls", () => {
   assert.equal(remainingActions(250_000, 0, 0, "import"), Math.floor(250_000 / TYPICAL_COST_MICRO.import));
   assert.equal(remainingActions(250_000, 2, 100_000, "import"), Math.floor(250_000 / TYPICAL_COST_MICRO.import));

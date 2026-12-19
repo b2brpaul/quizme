@@ -52,7 +52,7 @@ export async function generateJson<T>(opts: {
   // One log line per call: tokens and cost, readable in Vercel runtime logs
   // (search "ai_usage"), and the cost charged to the user's monthly budget.
   const u = response.usage
-  const costMicro = costMicroUsd(u.input_tokens, u.output_tokens)
+  const costMicro = costMicroUsd(u.input_tokens, u.output_tokens, response.model)
   console.log(
     JSON.stringify({
       ai_usage: {
