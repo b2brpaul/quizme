@@ -2,13 +2,13 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
 import { generateJson, isAiConfigured } from "@/lib/ai"
+import { guardAiBudget, recordSpend } from "@/lib/ai-budget"
 
 // Mode Par cœur: one short coaching note at the end of a Keep, from what
 // went wrong in it (passages missed, words forgotten). Only called when
-// something was missed. Counts on the monthly "gen" AI counter.
+// something was missed. Charged to the monthly AI budget.
 export const maxDuration = 30
 
-const MONTHLY_LIMIT = Number(process.env.AI_MONTHLY_EXTRACT_LIMIT ?? 300)
 
 const bodySchema = z.object({
   locale: z.enum(["fr", "en"]),
@@ -48,9 +48,8 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: "invalid_body" }, { status: 400 })
   const body = parsed.data
 
-  const { data: quota, error: quotaError } = await supabase.rpc("bump_ai_quota", { p_kind: "gen" })
-  if (quotaError || quota?.month == null) return NextResponse.json({ error: "quota_check_failed" }, { status: 503 })
-  if (quota.month > MONTHLY_LIMIT) return NextResponse.json({ error: "quota_exceeded" }, { status: 429 })
+  const { blocked } = await guardAiBudget(supabase, user.id, "coach")
+  if (blocked) return blocked
 
   const lang = body.locale === "fr" ? "French, informal 'tu'" : "English"
   const system = [
@@ -74,6 +73,7 @@ export async function POST(request: NextRequest) {
       jsonSchema,
       maxTokens: 300,
       thinking: false,
+      onCost: recordSpend(supabase, "coach"),
     })
     return NextResponse.json(result)
   } catch (e) {

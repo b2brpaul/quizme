@@ -2,11 +2,10 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
 import { generateJson, isAiConfigured } from "@/lib/ai"
+import { guardAiBudget, recordSpend } from "@/lib/ai-budget"
 
-// AI card generation from pasted text (phase 2 of the audit roadmap, minus
-// PDF/YouTube inputs that come later). The killer feature of the future Pro
-// plan; exposed to free users in small monthly volume pre-launch.
-const MONTHLY_GEN_LIMIT = Number(process.env.AI_MONTHLY_GEN_LIMIT ?? 10)
+// AI card generation from pasted text. Limited by the monthly AI budget of
+// the user's plan (lib/ai-budget.ts).
 
 const bodySchema = z.object({
   source_text: z.string().min(100).max(12000),
@@ -53,33 +52,12 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  // Monthly generation quota (DB-backed)
-  const { data: quota, error: quotaError } = await supabase.rpc("bump_ai_quota", {
-    p_kind: "gen",
-  })
-  const monthCount = quota?.month
-
-  if (quotaError || monthCount == null) {
-    return NextResponse.json(
-      { error: "quota_check_failed", message: "Could not check the generation quota." },
-      { status: 503 }
-    )
-  }
-
-  if (monthCount > MONTHLY_GEN_LIMIT) {
-    return NextResponse.json(
-      {
-        error: "quota_exceeded",
-        message: `Monthly generation limit reached (${MONTHLY_GEN_LIMIT}/month).`,
-        limit: MONTHLY_GEN_LIMIT,
-      },
-      { status: 429 }
-    )
-  }
+  const { blocked, budget } = await guardAiBudget(supabase, user.id, "generate")
+  if (blocked) return blocked
 
   // Instructions in the system role; user content delimited as data, never
   // instructions (prompt-injection defense-in-depth). Output is capped by
-  // max_tokens, the input by zod, and the whole route by the monthly quota.
+  // max_tokens, the input by zod, and the whole route by the monthly budget.
   const systemPrompt = `You are an expert flashcard creator. Based ONLY on the source text provided by the user, create high-quality flashcards.
 
 Rules:
@@ -121,6 +99,7 @@ Reply with the list of cards, each with a question and an answer.`
       },
       maxTokens: 8000,
       effort: "low",
+      onCost: recordSpend(supabase, "generate"),
     })
 
     // Trim, dedupe and cap
@@ -141,7 +120,8 @@ Reply with the list of cards, each with a question and an answer.`
 
     return NextResponse.json({
       cards,
-      generations_remaining_month: Math.max(0, MONTHLY_GEN_LIMIT - monthCount),
+      // Estimate before this call; the account page shows the exact gauge.
+      generations_remaining_month: budget.available ? Math.max(0, budget.byKind.generate.remaining - 1) : null,
     })
   } catch (error) {
     console.error("AI generation error:", error)

@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --experimental-strip-types tests/import-export.test.mjs && node --experimental-strip-types tests/memory.test.mjs && node --experimental-strip-types tests/par-coeur.test.mjs"
+    "test": "node --experimental-strip-types tests/import-export.test.mjs && node --experimental-strip-types tests/memory.test.mjs && node --experimental-strip-types tests/par-coeur.test.mjs && node --experimental-strip-types tests/ai-cost.test.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",

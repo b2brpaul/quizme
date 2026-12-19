@@ -3,13 +3,13 @@ import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
 import { evaluateAnswer } from "@/lib/ai-evaluate"
 import { isAiConfigured } from "@/lib/ai"
+import { guardAiBudget, recordSpend } from "@/lib/ai-budget"
 
 // Two layers of protection:
 //  - DAILY_AI_LIMIT: anti-abuse cap per user per day (server-side, DB-backed)
-//  - MONTHLY_AI_LIMIT: free-plan monthly AI quota (freemium offer)
+//  - the monthly AI budget of the user's plan (lib/ai-budget.ts)
 // Exact-match answers never reach this endpoint (client-side quickEvaluate).
 const DAILY_AI_LIMIT = Number(process.env.AI_DAILY_EVAL_LIMIT ?? 60)
-const MONTHLY_AI_LIMIT = Number(process.env.AI_MONTHLY_EVAL_LIMIT ?? 30)
 
 const bodySchema = z.object({
   expected_answer: z.string().min(1).max(2000),
@@ -54,14 +54,16 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  // Atomic daily + monthly quota (DB-backed)
+  const { blocked } = await guardAiBudget(supabase, user.id, "eval")
+  if (blocked) return blocked
+
+  // Atomic daily anti-abuse counter (DB-backed)
   const { data: quota, error: quotaError } = await supabase.rpc("bump_ai_quota", {
     p_kind: "eval",
   })
   const dayCount = quota?.day
-  const monthCount = quota?.month
 
-  if (quotaError || dayCount == null || monthCount == null) {
+  if (quotaError || dayCount == null) {
     return NextResponse.json(
       { error: "quota_check_failed", message: "Could not check AI usage quota." },
       { status: 503 }
@@ -79,26 +81,15 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  if (monthCount > MONTHLY_AI_LIMIT) {
-    return NextResponse.json(
-      {
-        error: "quota_exceeded",
-        message: `Monthly free AI evaluation limit reached (${MONTHLY_AI_LIMIT}/month). Self-evaluation stays free and unlimited.`,
-        limit: MONTHLY_AI_LIMIT,
-      },
-      { status: 429 }
-    )
-  }
-
   try {
     const result = await evaluateAnswer(
       parsed.data.expected_answer,
-      parsed.data.user_answer
+      parsed.data.user_answer,
+      recordSpend(supabase, "eval")
     )
     return NextResponse.json({
       ...result,
       ai_remaining_today: Math.max(0, DAILY_AI_LIMIT - dayCount),
-      ai_remaining_month: Math.max(0, MONTHLY_AI_LIMIT - monthCount),
     })
   } catch (error) {
     console.error("AI evaluation error:", error)
