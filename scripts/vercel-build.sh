@@ -26,7 +26,9 @@ if [ "${VERCEL_ENV:-}" = "production" ]; then
   fi
   echo "FILET : tampon présent ($stamp_tree)"
 else
-  echo "FILET (aperçu) : message ${VERCEL_GIT_COMMIT_MESSAGE+lisible}${VERCEL_GIT_COMMIT_MESSAGE-ABSENT}, git $(git rev-parse --short 'HEAD^{tree}' 2>/dev/null || echo absent)"
+  # Aperçu : pas d'exigence, on trace seulement ce que le verrou de prod pourra lire.
+  if [ -n "${VERCEL_GIT_COMMIT_MESSAGE+x}" ]; then msg="lisible (${#VERCEL_GIT_COMMIT_MESSAGE} car.)"; else msg="ABSENT"; fi
+  echo "FILET (aperçu) : message de commit $msg, arbre git $(git rev-parse --short 'HEAD^{tree}' 2>/dev/null || echo absent)"
 fi
 
 # 1. Filet sans navigateur, dans un environnement vidé : les variables Vercel
