@@ -7,6 +7,7 @@
 
 import Anthropic from "@anthropic-ai/sdk"
 import { z } from "zod"
+import { costMicroUsd } from "@/lib/ai-cost"
 
 export const DEFAULT_MODEL = "claude-haiku-5-5"
 
@@ -33,6 +34,8 @@ export async function generateJson<T>(opts: {
   effort?: Effort
   /** false = no thinking (plain transcription tasks: faster, cheaper). */
   thinking?: boolean
+  /** Called with the real cost of the call (micro-USD), even if parsing fails. */
+  onCost?: (costMicro: number) => Promise<void>
 }): Promise<T> {
   const response = await getClient().messages.create({
     model: process.env.ANTHROPIC_MODEL || DEFAULT_MODEL,
@@ -47,19 +50,23 @@ export async function generateJson<T>(opts: {
   })
 
   // One log line per call: tokens and cost, readable in Vercel runtime logs
-  // (search "ai_usage"). Haiku 5.5: $0.10 / $0.50 per million tokens.
+  // (search "ai_usage"), and the cost charged to the user's monthly budget.
   const u = response.usage
+  const costMicro = costMicroUsd(u.input_tokens, u.output_tokens, response.model)
   console.log(
     JSON.stringify({
       ai_usage: {
         model: response.model,
         input_tokens: u.input_tokens,
         output_tokens: u.output_tokens,
-        cost_usd: Number(((u.input_tokens * 0.1 + u.output_tokens * 0.5) / 1e6).toFixed(5)),
+        cost_usd: costMicro / 1e6,
         stop: response.stop_reason,
       },
     }),
   )
+  if (opts.onCost) {
+    await opts.onCost(costMicro).catch((e) => console.error("AI cost record failed:", e))
+  }
 
   if (response.stop_reason === "refusal") {
     throw new Error("AI refused the request")

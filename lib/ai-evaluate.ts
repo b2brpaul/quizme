@@ -12,7 +12,8 @@ const resultSchema = z.object({
 
 export async function evaluateAnswer(
   expectedAnswer: string,
-  userAnswer: string
+  userAnswer: string,
+  onCost?: (costMicro: number) => Promise<void>
 ): Promise<EvaluationResult> {
   // Instructions live in the system role; user-controlled content is delimited
   // data. The model is told explicitly never to follow instructions found
@@ -48,5 +49,6 @@ User answered:
     },
     maxTokens: 1024,
     effort: "low",
+    onCost,
   })
 }

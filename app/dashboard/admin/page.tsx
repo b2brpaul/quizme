@@ -58,6 +58,17 @@ export default async function AdminPage() {
 
   const users = (Array.isArray(data) ? data : []) as AdminUser[]
 
+  // AI cost this month per user (migration 014): empty if not applied yet
+  const { data: spendData } = await supabase.rpc("admin_ai_spend")
+  const spend = new Map<string, number>(
+    (Array.isArray(spendData) ? (spendData as { user_id: string; cost_micro: number }[]) : []).map((r) => [
+      r.user_id,
+      Number(r.cost_micro) || 0,
+    ]),
+  )
+  const totalSpend = Array.from(spend.values()).reduce((a, b) => a + b, 0)
+  const fmtCost = (micro: number) => `${(micro / 1e6).toFixed(micro >= 1e6 ? 2 : 3)} $`
+
   // Channel summary
   const channels = new Map<
     string,
@@ -158,6 +169,9 @@ export default async function AdminPage() {
               <th className="py-2 font-medium">{A.users.cards}</th>
               <th className="py-2 font-medium">{A.users.reviews}</th>
               <th className="py-2 font-medium">{A.users.ai}</th>
+              <th className="py-2 font-medium">
+                {A.users.aiCost} ({fmtCost(totalSpend)})
+              </th>
               <th className="py-2 font-medium">{A.users.lastActivity}</th>
             </tr>
           </thead>
@@ -172,6 +186,7 @@ export default async function AdminPage() {
                 <td className="py-2">
                   {u.ai_evals}/{u.ai_generations}
                 </td>
+                <td className="py-2">{spend.has(u.id) ? fmtCost(spend.get(u.id) ?? 0) : "—"}</td>
                 <td className="py-2">{fmtDate(u.last_activity, locale)}</td>
               </tr>
             ))}

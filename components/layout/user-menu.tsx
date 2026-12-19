@@ -12,7 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Globe, LogOut, MessageSquare, Shield } from "lucide-react"
+import { Gauge, Globe, LogOut, MessageSquare, Shield } from "lucide-react"
 import { useI18n } from "@/components/i18n/locale-provider"
 import { LocaleSwitcher } from "@/components/i18n/locale-switcher"
 import { NotificationToggle } from "@/components/pwa/notification-toggle"
@@ -72,6 +72,12 @@ export function UserMenu({ profile, isAdmin = false }: UserMenuProps) {
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/dashboard/account">
+            <Gauge className="mr-2 h-4 w-4" />
+            <span>{dict.menu.account}</span>
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/dashboard/feedback">
             <MessageSquare className="mr-2 h-4 w-4" />

@@ -34,7 +34,7 @@ const T1 = "00000000-0000-4000-8000-000000000301" // théâtre
 const T2 = "00000000-0000-4000-8000-000000000302" // discours
 const PUBLIC = ["/login", "/legal/privacy", "/legal/terms"]
 const PRIVATE = [
-  "/dashboard", "/dashboard/add", "/dashboard/archive", "/dashboard/feedback", "/dashboard/generate",
+  "/dashboard", "/dashboard/account", "/dashboard/add", "/dashboard/archive", "/dashboard/feedback", "/dashboard/generate",
   "/dashboard/import", "/dashboard/knowledge", "/dashboard/share", "/dashboard/stats", "/dashboard/train",
   "/dashboard/par-coeur",
   ...[T1, T2].flatMap((t) => [`/dashboard/par-coeur/${t}`, `/dashboard/par-coeur/${t}/keep`,
