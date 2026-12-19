@@ -210,7 +210,7 @@ export function DoseSession({ textId, title, daysLeft, queue, allPassages, remai
       <div className="mx-auto max-w-xl space-y-6 py-6 text-center">
         <div className="text-5xl">🎭</div>
         <h1 className="text-3xl font-bold">{t.doneTitle}</h1>
-        <p className="text-muted-foreground">{t.doneBody.replace("{n}", String(Object.keys(updates).length))}</p>
+        <p className="text-muted-foreground">{Object.keys(updates).length === 1 ? t.doneBodyOne : t.doneBody.replace("{n}", String(Object.keys(updates).length))}</p>
         <div className="rounded-2xl border border-border bg-white p-6 text-left shadow-sm">
           <div className="flex items-center justify-between gap-3">
             <p className="text-lg font-semibold">{t.mastery.replace("{n}", String(mastery))}</p>

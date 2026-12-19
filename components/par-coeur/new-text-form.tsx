@@ -399,7 +399,7 @@ export function NewTextForm({ initialText = "", initialTitle = "" }: { initialTe
           ) : (
             <div className="space-y-3">
               <p className={`text-sm font-medium ${tooLong ? "text-rose-600" : "text-slate-700"}`}>
-                {tooLong ? t.formTooLong.replace("{n}", String(MAX_PASSAGES)) : t.formPassages.replace("{n}", String(passageCount))}
+                {tooLong ? t.formTooLong.replace("{n}", String(MAX_PASSAGES)) : passageCount === 1 ? t.formPassagesOne : t.formPassages.replace("{n}", String(passageCount))}
               </p>
               <ol className="space-y-2">
                 {preview.map((p, i) => (
@@ -409,7 +409,7 @@ export function NewTextForm({ initialText = "", initialTitle = "" }: { initialTe
                   </li>
                 ))}
               </ol>
-              {passageCount > preview.length && <p className="text-xs text-muted-foreground">{t.previewMore.replace("{n}", String(passageCount - preview.length))}</p>}
+              {passageCount > preview.length && <p className="text-xs text-muted-foreground">{(passageCount - preview.length === 1 ? t.previewMoreOne : t.previewMore.replace("{n}", String(passageCount - preview.length)))}</p>}
             </div>
           )}
           {isTheatre && role && tooLong && <p className="text-sm text-rose-600">{t.formTooLong.replace("{n}", String(MAX_PASSAGES))}</p>}
