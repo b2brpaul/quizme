@@ -103,7 +103,7 @@ export default async function ParCoeurPage({
                   <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">{t.kinds[text.kind]}</p>
                   <h3 className="truncate text-lg font-semibold">{text.title}</h3>
                   <p className="text-sm text-muted-foreground">
-                    {t.passagesCount.replace("{n}", String(ps.length))}
+                    {ps.length === 1 ? t.passagesCountOne : t.passagesCount.replace("{n}", String(ps.length))}
                     {todo > 0 && <> · <span className="font-medium text-indigo-700">{todo === 1 ? t.startDoseOne : t.startDose.replace("{n}", String(todo))}</span></>}
                   </p>
                 </div>

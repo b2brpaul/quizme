@@ -133,7 +133,9 @@ export default async function TextPage({ params }: { params: Promise<{ id: strin
         <summary className="cursor-pointer list-none text-lg font-semibold marker:hidden">
           <span className="inline-flex items-center gap-2">
             <span className="text-indigo-600 transition group-open:rotate-90">›</span>
-            {t.showPassages.replace("{n}", String(passages.length))}
+            {passages.length === 1
+              ? t.showPassagesOne
+              : t.showPassages.replace("{n}", String(passages.length))}
           </span>
         </summary>
         <ol className="mt-3 space-y-2">

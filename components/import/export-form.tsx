@@ -43,7 +43,7 @@ export function ExportForm({
       new Set(cards.map((c) => c.folder_id).filter((id): id is string => id !== null))
     )
     return ids.map((id) => ({ id, name: folderNames[id] ?? dict.exportForm.untitled }))
-  }, [cards, folderNames])
+  }, [cards, folderNames, dict.exportForm.untitled])
 
   function exportAs(kind: "csv" | "json") {
     if (filtered.length === 0) {

@@ -1,3 +1,4 @@
+import Link from "next/link"
 export const metadata = {
   title: "Terms of Service — Keepla",
   description: "Terms of service for the Keepla flashcard app.",
@@ -9,7 +10,7 @@ export default function TermsPage() {
   return (
     <div className="min-h-screen bg-white text-slate-900 antialiased">
       <div className="max-w-2xl mx-auto px-4 sm:px-6 py-12 space-y-8">
-        <a href="/" className="text-sm text-indigo-600 hover:underline">← Back to Keepla</a>
+        <Link href="/" className="text-sm text-indigo-600 hover:underline">← Back to Keepla</Link>
         <h1 className="text-3xl font-extrabold tracking-tight">Terms of Service</h1>
         <p className="text-sm text-slate-500">Last updated: December 1, 2026</p>
 
