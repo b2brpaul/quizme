@@ -99,6 +99,12 @@ export function seed() {
       plan: "free", signup_channel: null, is_admin: false, remind_hour: 18, remind_tz: "Europe/Paris", last_reminded_on: null }],
     folders, cards, texts, text_passages, review_history, passage_history,
     push_subscriptions: [], feedback: [], ai_usage: [],
+    // Budget IA du mois (migration 014) : un tiers consommé, pour la jauge de Mon compte.
+    ai_spend: [
+      { user_id: USER_ID, month: new Date().toISOString().slice(0, 8) + "01", kind: "import", calls: 4, cost_micro: 70000 },
+      { user_id: USER_ID, month: new Date().toISOString().slice(0, 8) + "01", kind: "eval", calls: 25, cost_micro: 3000 },
+      { user_id: USER_ID, month: new Date().toISOString().slice(0, 8) + "01", kind: "coach", calls: 3, cost_micro: 900 },
+    ],
   }
 }
 
