@@ -13,6 +13,11 @@ interface LocaleSwitcherProps {
   variant?: "default" | "dark"
 }
 
+/** Persists the chosen locale (read server-side on the next render). */
+function writeLocaleCookie(next: Locale) {
+  document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=${LOCALE_MAX_AGE}; samesite=lax`
+}
+
 export function LocaleSwitcher({ className, variant = "default" }: LocaleSwitcherProps) {
   const { locale } = useI18n()
   const router = useRouter()
@@ -20,7 +25,7 @@ export function LocaleSwitcher({ className, variant = "default" }: LocaleSwitche
 
   function switchTo(next: Locale) {
     if (next === locale) return
-    document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=${LOCALE_MAX_AGE}; samesite=lax`
+    writeLocaleCookie(next)
     startTransition(() => {
       router.refresh()
     })
